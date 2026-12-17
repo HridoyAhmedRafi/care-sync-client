@@ -133,11 +133,21 @@ export default function DashboardPage() {
         actions={
           <>
             {isOperator ? (
-              <Button nativeButton={false} render={<Link href="/operator" />}>
-                <Stethoscope />
-                Operator area
-                <ArrowRight />
-              </Button>
+              <>
+                <Button nativeButton={false} render={<Link href="/operator" />}>
+                  <Stethoscope />
+                  Operator area
+                  <ArrowRight />
+                </Button>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href="/operator/profile" />}
+                >
+                  <BadgeCheck />
+                  Provider profile
+                </Button>
+              </>
             ) : null}
             {isAdmin ? (
               <Button nativeButton={false} render={<Link href="/admin" />}>
@@ -260,40 +270,69 @@ export default function DashboardPage() {
               visit history will appear here as CareSync grows.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-3">
-            {[
-              {
-                icon: CalendarDays,
-                title: "Appointments",
-                text: "Book and manage visits with verified clinicians.",
-              },
-              {
-                icon: Stethoscope,
-                title: "Care team",
-                text: "Find doctors and clinics that fit your needs.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Secure records",
-                text: "Your health details stay private and protected.",
-              },
-            ].map((item) => {
-              const Icon = item.icon
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-border/60 bg-muted/25 p-4 transition-colors hover:border-primary/25 hover:bg-primary-soft/40"
-                >
-                  <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                    <Icon className="size-4.5" />
-                  </span>
-                  <p className="mt-3 text-sm font-bold text-foreground">{item.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {item.text}
-                  </p>
-                </div>
-              )
-            })}
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  icon: CalendarDays,
+                  title: "Appointments",
+                  text: "Book and manage visits with verified clinicians.",
+                },
+                {
+                  icon: Stethoscope,
+                  title: "Care team",
+                  text: "Find doctors and clinics that fit your needs.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Secure records",
+                  text: "Your health details stay private and protected.",
+                },
+              ].map((item) => {
+                const Icon = item.icon
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-border/60 bg-muted/25 p-4 transition-colors hover:border-primary/25 hover:bg-primary-soft/40"
+                  >
+                    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+                      <Icon className="size-4.5" />
+                    </span>
+                    <p className="mt-3 text-sm font-bold text-foreground">{item.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {item.text}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/doctors" />}
+              >
+                <Stethoscope />
+                Find a doctor
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/clinics" />}
+              >
+                Browse clinics
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/departments" />}
+              >
+                Browse departments
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : null}
@@ -354,12 +393,12 @@ export default function DashboardPage() {
           <ShieldCheck className="size-5" />
           <AlertTitle>Administrator workspace</AlertTitle>
           <AlertDescription className="mt-1">
-            Review pending Doctor / Clinic applications and approve or reject operator
-            access from the admin console.
+            Review pending provider profiles and documents, manage departments and
+            approve or reject operator accounts from the admin console.
           </AlertDescription>
           <div className="col-start-2 mt-3">
             <Button size="sm" nativeButton={false} render={<Link href="/admin" />}>
-              Review applications
+              Open admin console
               <ArrowRight />
             </Button>
           </div>
