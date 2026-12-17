@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # Care Sync Client — Agent Guide
 
-Early-stage Next.js 16 App Router app (TypeScript, Tailwind v4, shadcn `base-nova`, Better Auth + MongoDB). npm is the package manager (`package-lock.json`).
+Early-stage Next.js 16 App Router app (TypeScript, Tailwind v4, shadcn `base-nova`, Better Auth client SDK talking to the Express API). npm is the package manager (`package-lock.json`).
 
 ## Commands
 
@@ -36,12 +36,14 @@ Early-stage Next.js 16 App Router app (TypeScript, Tailwind v4, shadcn `base-nov
 - React Compiler is enabled (`reactCompiler: true`).
 - shadcn config (`components.json`): style `base-nova`, RSC, lucide icons, aliases `@/components/ui`, `@/lib`, `@/hooks`. Generated UI components use `@base-ui/react` primitives (not Radix) and import `cn` from the `cn` npm package; `src/lib/utils.ts` only re-exports `cn` from `"cn"`. Add UI components with `npx shadcn add <name>` instead of hand-rolling.
 
-## Auth & database
+## Auth & API
 
-- Better Auth server config: `src/lib/auth.ts` — email/password enabled, MongoDB adapter using `process.env.MONGODB_URI`, fixed database name `care-sync-db`. User has an extra `role` field (`defaultValue: "user"`, `input: false`), so clients cannot set it during signup; set it server-side.
-- Auth handler: `src/app/api/auth/[...all]/route.ts` (`toNextJsHandler(auth)`) serves all `/api/auth/*` endpoints.
-- Gotcha in `src/lib/auth-client.ts`: `createAuthClient` is called twice and `signIn`/`signUp`/`useSession` are exported from the second, unconfigured client, so `baseURL` applies only to the unused `authClient`. Export them from the single configured client before using them.
-- Env vars in `.env` (gitignored, `.env*` ignored): `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. Do not commit them.
+- Authentication is owned by the Express server (`../care-sync-server`). There is no Next.js auth handler, server auth config, or direct MongoDB access in this client; do not re-add `src/lib/auth.ts` or `src/app/api/auth/[...all]`.
+- `src/lib/auth-client.ts` is the single Better Auth client SDK instance (`createAuthClient`) pointed at `NEXT_PUBLIC_API_URL`, with `jwtClient()` and `inferAdditionalFields` for `role`, `accountType`, `approvalStatus`; `fetchOptions.credentials = "include"` sends the HttpOnly session cookie to the API.
+- `src/lib/api.ts` fetches a short-lived JWT from `${NEXT_PUBLIC_API_URL}/api/auth/token` using the session cookie, caches it in memory only (never localStorage), and sends `Authorization: Bearer <jwt>` for `/api/v1/*` calls via `apiFetch`. It refreshes once on `401`.
+- Signup UI exposes only Patient (`user`) and Doctor/Clinic (`operator`, pending admin approval). The server assigns roles; never send or trust a `role` field from the client.
+- Protected layouts/pages: `src/app/(protected)/layout.tsx` (client session guard), `/dashboard`, `/operator`, `/admin`. API JWT/RBAC checks are the security boundary.
+- Env vars in `.env` (gitignored, `.env*` ignored): only `NEXT_PUBLIC_API_URL` (e.g. `http://localhost:5000`). Never put secrets in client-side env vars; server secrets live in `../care-sync-server/.env`.
 
 ## Docs
 
