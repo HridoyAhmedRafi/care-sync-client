@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -165,14 +166,16 @@ export function SiteHeader() {
                   <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-[popup-open]:rotate-180" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuLabel className="space-y-0.5 px-2.5 py-2">
-                    <span className="block truncate text-sm font-semibold tracking-normal text-foreground normal-case">
-                      {user.name ?? "CareSync account"}
-                    </span>
-                    <span className="block truncate text-xs font-normal tracking-normal text-muted-foreground normal-case">
-                      {user.email}
-                    </span>
-                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="space-y-0.5 px-2.5 py-2">
+                      <span className="block truncate text-sm font-semibold tracking-normal text-foreground normal-case">
+                        {user.name ?? "CareSync account"}
+                      </span>
+                      <span className="block truncate text-xs font-normal tracking-normal text-muted-foreground normal-case">
+                        {user.email}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   {appLinks.map((link) => {
                     const Icon = link.icon
