@@ -186,6 +186,14 @@ export default function OperatorPage() {
         icon={Stethoscope}
         actions={
           <>
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/operator/profile" />}
+            >
+              <BadgeCheck />
+              Provider profile
+            </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw />
               Refresh status
