@@ -1,186 +1,655 @@
-"use client";
+"use client"
 
-import { Button } from "@/components/ui/button";
+import { AuthCard, AuthDivider, AuthShell } from "@/components/auth/auth-shell"
+import { GoogleIcon } from "@/components/auth/google-icon"
+import { ApprovalStatusBadge, RoleBadge } from "@/components/shared/status-badge"
+import { Spinner } from "@/components/shared/loading-state"
+import { PasswordField } from "@/components/shared/password-field"
+import { TextField } from "@/components/shared/text-field"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { clearAccessToken, fetchAuthProviders } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
+import type { AccountType } from "@/types/auth"
+import { cn } from "cn"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { clearAccessToken } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
-import type { AccountType } from "@/types/auth";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  Clock3,
+  ImageIcon,
+  Info,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  UserRound,
+} from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const ACCOUNT_TYPES: Array<{
-  value: AccountType;
-  title: string;
-  description: string;
+  value: AccountType
+  title: string
+  description: string
+  icon: typeof UserRound
 }> = [
   {
     value: "patient",
     title: "Patient",
-    description: "Book appointments and manage your health records.",
+    description: "Book visits, join telehealth calls and keep your care in one place.",
+    icon: UserRound,
   },
   {
     value: "doctor",
     title: "Doctor / Clinic",
-    description: "Apply as a provider. Access starts after admin approval.",
+    description: "Apply as a provider. Operator access unlocks after admin approval.",
+    icon: Stethoscope,
   },
-];
+]
+
+interface FieldErrors {
+  name?: string
+  email?: string
+  password?: string
+  imageUrl?: string
+}
+
+interface RegisteredAccount {
+  name: string
+  email: string
+  imageUrl: string
+  accountType: AccountType
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).slice(0, 2)
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "CS"
+}
+
+function getPasswordStrength(password: string) {
+  if (!password) return { score: 0, label: "Enter a password" }
+  let score = 0
+  if (password.length >= 8) score += 1
+  if (password.length >= 12) score += 1
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1
+  if (/\d/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1
+  const labels = ["Too short", "Weak", "Fair", "Good", "Strong"]
+  return { score, label: labels[score] }
+}
+
+function isValidImageUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === "http:" || url.protocol === "https:"
+  } catch {
+    return false
+  }
+}
 
 export function RegisterForm() {
-  const router = useRouter();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [accountType, setAccountType] = useState<AccountType>("patient");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [imageUrl, setImageUrl] = useState("")
+  const [accountType, setAccountType] = useState<AccountType>("patient")
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [registered, setRegistered] = useState<RegisteredAccount | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetchAuthProviders()
+      .then((providers) => {
+        if (active) setGoogleEnabled(providers.google)
+      })
+      .catch(() => {
+        if (active) setGoogleEnabled(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const validate = () => {
+    const nextErrors: FieldErrors = {}
+    if (name.trim().length < 2) {
+      nextErrors.name = "Enter your full name (at least 2 characters)."
+    }
+    if (!email.trim()) {
+      nextErrors.email = "Enter your email address."
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      nextErrors.email = "Enter a valid email address."
+    }
+    if (!password) {
+      nextErrors.password = "Create a password."
+    } else if (password.length < 8) {
+      nextErrors.password = "Password must be at least 8 characters long."
+    }
+    if (imageUrl.trim() && !isValidImageUrl(imageUrl.trim())) {
+      nextErrors.imageUrl = "Enter a valid image URL starting with http:// or https://."
+    }
+    setFieldErrors(nextErrors)
+    return Object.keys(nextErrors).length === 0
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
+    event.preventDefault()
+    setError(null)
+    if (!validate()) return
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
-      return;
-    }
-
-    setSubmitting(true);
+    setSubmitting(true)
     try {
+      const trimmedImage = imageUrl.trim()
       const { error: authError } = await authClient.signUp.email({
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
         accountType,
-      });
+        ...(trimmedImage ? { image: trimmedImage } : {}),
+      })
 
       if (authError) {
-        setError(authError.message ?? "Unable to create your account.");
-        return;
+        const message =
+          authError.message ?? "Unable to create your account. Please try again."
+        setError(message)
+        toast.error("Could not create account", { description: message })
+        return
       }
 
-      clearAccessToken();
-      router.push(accountType === "doctor" ? "/operator" : "/dashboard");
-      router.refresh();
+      clearAccessToken()
+      setRegistered({
+        name: name.trim(),
+        email: email.trim(),
+        imageUrl: trimmedImage,
+        accountType,
+      })
+      toast.success(
+        accountType === "doctor"
+          ? "Application submitted for review"
+          : "Your patient account is ready"
+      )
     } catch {
-      setError("Unable to reach the CareSync server. Please try again.");
+      const message = "Unable to reach the CareSync server. Please try again."
+      setError(message)
+      toast.error("Connection problem", { description: message })
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
+
+  const handleGoogleSignUp = async () => {
+    setError(null)
+    try {
+      const { error: authError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/dashboard`,
+      })
+      if (authError) {
+        const message = authError.message ?? "Google sign-up failed. Please try again."
+        setError(message)
+        toast.error("Google sign-up failed", { description: message })
+      }
+    } catch {
+      const message = "Unable to start Google sign-up. Please try again."
+      setError(message)
+      toast.error("Connection problem", { description: message })
+    }
+  }
+
+  if (registered) {
+    const isDoctor = registered.accountType === "doctor"
+    return (
+      <AuthShell
+        badge={isDoctor ? "Application received" : "Welcome aboard"}
+        headline={
+          isDoctor ? (
+            <>
+              Your practice,
+              <br />
+              <span className="font-display text-[1.12em] font-normal text-brand-mint italic">
+                one step closer.
+              </span>
+            </>
+          ) : (
+            <>
+              Care that fits
+              <br />
+              <span className="font-display text-[1.12em] font-normal text-brand-mint italic">
+                your life.
+              </span>
+            </>
+          )
+        }
+      >
+        <AuthCard className="animate-scale-in">
+          <div className="flex flex-col items-center text-center">
+            <span
+              className={cn(
+                "relative mb-5 inline-flex size-16 items-center justify-center rounded-2xl",
+                isDoctor ? "bg-warning/15 text-warning" : "bg-success/12 text-success"
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-0 animate-pulse-ring rounded-2xl",
+                  isDoctor ? "bg-warning/20" : "bg-success/20"
+                )}
+              />
+              {isDoctor ? (
+                <Clock3 className="relative size-7" />
+              ) : (
+                <CheckCircle2 className="relative size-7" />
+              )}
+            </span>
+            <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+              {isDoctor ? "Pending approval" : "Account created"}
+            </p>
+            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground">
+              {isDoctor
+                ? `Application received, ${registered.name.split(" ")[0]}!`
+                : `Welcome to CareSync, ${registered.name.split(" ")[0]}!`}
+            </h1>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              {isDoctor
+                ? "Your Doctor / Clinic application is in the review queue. An administrator will approve or reject it shortly — you can track the status anytime."
+                : "Your patient account is ready. Head to your dashboard to see your profile and access details."}
+            </p>
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-border/70 bg-muted/30 p-4">
+            <div className="flex items-center gap-3">
+              <Avatar className="size-11">
+                {registered.imageUrl ? (
+                  <AvatarImage src={registered.imageUrl} alt={registered.name} />
+                ) : null}
+                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white">
+                  {getInitials(registered.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {registered.name}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{registered.email}</p>
+              </div>
+              <div className="ml-auto hidden sm:block">
+                {isDoctor ? (
+                  <ApprovalStatusBadge status="pending" />
+                ) : (
+                  <RoleBadge role="user" />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {isDoctor ? (
+            <ol className="mt-5 space-y-3">
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">
+                  <CheckCircle2 className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Account created</p>
+                  <p className="text-xs text-muted-foreground">
+                    Your operator profile is saved securely.
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
+                  <Clock3 className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Administrator review
+                    <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-warning uppercase">
+                      In progress
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    We verify every doctor and clinic before unlocking operator tools.
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Circle className="size-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    Full operator access
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Unlocks automatically after approval.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          ) : null}
+
+          <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+            <Button
+              nativeButton={false}
+              render={
+                <Link
+                  href={isDoctor ? "/operator" : "/dashboard"}
+                  onClick={() => clearAccessToken()}
+                />
+              }
+            >
+              {isDoctor ? "View application status" : "Go to dashboard"}
+              <ArrowRight />
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/dashboard" onClick={() => clearAccessToken()} />}
+            >
+              Open dashboard
+            </Button>
+          </div>
+
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-primary" />
+            You are already signed in on this device.
+          </p>
+        </AuthCard>
+      </AuthShell>
+    )
+  }
+
+  const strength = getPasswordStrength(password)
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Create your CareSync account</CardTitle>
-        <CardDescription>
-          Choose how you will use CareSync. Your role is assigned securely by the
-          server.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Account type</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+    <AuthShell
+      badge="Join CareSync"
+      headline={
+        <>
+          Your health,
+          <br />
+          <span className="font-display text-[1.12em] font-normal text-brand-mint italic">
+            in sync.
+          </span>
+        </>
+      }
+      subheadline="Create a patient account in moments, or apply as a doctor or clinic to join the CareSync network. Every provider is reviewed before access is granted."
+    >
+      <AuthCard>
+        <div className="mb-6 space-y-2">
+          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+            Get started
+          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[1.7rem]">
+            Create your CareSync account
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Choose how you will use CareSync. Your role and access level are assigned
+            securely by the server.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <fieldset className="space-y-2.5">
+            <legend className="text-[0.8125rem] font-semibold tracking-tight text-foreground/85">
+              I&apos;m signing up as
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
               {ACCOUNT_TYPES.map((option) => {
-                const selected = accountType === option.value;
+                const selected = accountType === option.value
+                const Icon = option.icon
                 return (
-                  <button
+                  <label
                     key={option.value}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setAccountType(option.value)}
-                    className={`rounded-lg border p-3 text-left transition-colors ${
+                    className={cn(
+                      "group relative cursor-pointer rounded-2xl border-2 p-4 transition-all duration-200 focus-within:ring-4 focus-within:ring-primary/20",
                       selected
-                        ? "border-foreground bg-muted"
-                        : "border-border hover:bg-muted/50"
-                    }`}
+                        ? "border-primary bg-primary-soft/80 shadow-soft"
+                        : "border-border/70 bg-card hover:border-primary/35 hover:bg-muted/40"
+                    )}
                   >
-                    <span className="block text-sm font-medium">{option.title}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">
+                    <input
+                      type="radio"
+                      name="accountType"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => setAccountType(option.value)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={cn(
+                        "inline-flex size-10 items-center justify-center rounded-xl transition-colors",
+                        selected
+                          ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow"
+                          : "bg-muted text-muted-foreground group-hover:text-primary"
+                      )}
+                    >
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="mt-3 block text-sm font-bold text-foreground">
+                      {option.title}
+                    </span>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                       {option.description}
                     </span>
-                  </button>
-                );
+                    {selected ? (
+                      <CheckCircle2 className="absolute top-3.5 right-3.5 size-5 text-primary" />
+                    ) : (
+                      <span className="absolute top-3.5 right-3.5 size-5 rounded-full border-2 border-border" />
+                    )}
+                  </label>
+                )
               })}
             </div>
             {accountType === "doctor" ? (
-              <p className="text-xs text-muted-foreground">
-                Doctor/Clinic accounts are created as pending operators and cannot
-                access operator features until an admin approves the application.
-              </p>
+              <Alert variant="info" className="py-3">
+                <Info />
+                <AlertDescription className="text-xs leading-relaxed">
+                  Doctor / Clinic accounts start as <strong>pending operators</strong>.
+                  You can sign in right away, but operator features unlock only after an
+                  administrator approves your application.
+                </AlertDescription>
+              </Alert>
             ) : null}
           </fieldset>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="register-name">Full name</Label>
-            <Input
+          <div className="space-y-4">
+            <TextField
               id="register-name"
+              label="Full name"
               type="text"
               autoComplete="name"
-              required
+              placeholder="Dr. Jane Doe"
+              icon={UserRound}
               value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Jane Doe"
+              error={fieldErrors.name}
+              onChange={(event) => {
+                setName(event.target.value)
+                if (fieldErrors.name) {
+                  setFieldErrors((previous) => ({ ...previous, name: undefined }))
+                }
+              }}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="register-email">Email</Label>
-            <Input
+            <TextField
               id="register-email"
+              label="Email address"
               type="email"
+              inputMode="email"
               autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
+              icon={Mail}
+              value={email}
+              error={fieldErrors.email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                if (fieldErrors.email) {
+                  setFieldErrors((previous) => ({ ...previous, email: undefined }))
+                }
+              }}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="register-password">Password</Label>
-            <Input
-              id="register-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="At least 8 characters"
-            />
+            <div className="space-y-2">
+              <PasswordField
+                id="register-password"
+                label="Password"
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                value={password}
+                error={fieldErrors.password}
+                hint={
+                  password
+                    ? undefined
+                    : "Use at least 8 characters for a secure account."
+                }
+                onChange={(event) => {
+                  setPassword(event.target.value)
+                  if (fieldErrors.password) {
+                    setFieldErrors((previous) => ({ ...previous, password: undefined }))
+                  }
+                }}
+              />
+              {password ? (
+                <div className="flex items-center gap-2.5">
+                  <div className="flex flex-1 gap-1" aria-hidden="true">
+                    {[1, 2, 3, 4].map((step) => (
+                      <span
+                        key={step}
+                        className={cn(
+                          "h-1.5 flex-1 rounded-full transition-colors",
+                          strength.score >= step
+                            ? strength.score <= 1
+                              ? "bg-destructive"
+                              : strength.score === 2
+                                ? "bg-warning"
+                                : "bg-success"
+                            : "bg-muted"
+                        )}
+                      />
+                    ))}
+                  </div>
+                  <span
+                    className={cn(
+                      "w-20 text-right text-[11px] font-semibold",
+                      strength.score <= 1
+                        ? "text-destructive"
+                        : strength.score === 2
+                          ? "text-warning"
+                          : "text-success"
+                    )}
+                  >
+                    {strength.label}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2.5">
+              <TextField
+                id="register-image"
+                label="Profile image URL (optional)"
+                type="url"
+                inputMode="url"
+                autoComplete="photo"
+                placeholder="https://example.com/your-photo.jpg"
+                icon={ImageIcon}
+                value={imageUrl}
+                error={fieldErrors.imageUrl}
+                hint="Paste a public https:// image link to personalize your avatar."
+                onChange={(event) => {
+                  setImageUrl(event.target.value)
+                  if (fieldErrors.imageUrl) {
+                    setFieldErrors((previous) => ({ ...previous, imageUrl: undefined }))
+                  }
+                }}
+              />
+              {imageUrl.trim() && isValidImageUrl(imageUrl.trim()) ? (
+                <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
+                  <Avatar className="size-9">
+                    <AvatarImage key={imageUrl} src={imageUrl.trim()} alt="Profile preview" />
+                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white">
+                      {getInitials(name || "Care Sync")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">Profile preview</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {name.trim() || "Your name"}
+                    </p>
+                  </div>
+                  <Sparkles className="ml-auto size-4 shrink-0 text-primary" />
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {error ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? "Creating account..." : "Create account"}
+          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+            {submitting ? (
+              <>
+                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                {accountType === "doctor" ? "Submitting application..." : "Creating account..."}
+              </>
+            ) : (
+              <>
+                {accountType === "doctor" ? "Submit application" : "Create my account"}
+                <ArrowRight />
+              </>
+            )}
           </Button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground">
+        <div className="my-5">
+          <AuthDivider label="or continue with Google" />
+        </div>
+
+        <div className="space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={handleGoogleSignUp}
+            disabled={!googleEnabled}
+          >
+            <GoogleIcon className="size-4.5" />
+            {googleEnabled ? "Sign up with Google" : "Google sign-up not configured"}
+          </Button>
+          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+            Google sign-up creates a patient account. To register a clinic, use the form
+            above with the Doctor / Clinic option.
+          </p>
+        </div>
+
+        <div className="mt-6 border-t border-border/60 pt-5 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
+          <Link
+            href="/login"
+            className="font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-strong hover:underline"
+          >
             Sign in
           </Link>
-        </p>
-      </CardContent>
-    </Card>
-  );
+        </div>
+      </AuthCard>
+
+      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <ShieldCheck className="size-3.5 text-primary" />
+        Your details are encrypted in transit and never sold or shared.
+      </p>
+    </AuthShell>
+  )
 }
