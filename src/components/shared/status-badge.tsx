@@ -1,13 +1,17 @@
 import { Badge } from "@/components/ui/badge"
 import type { ApprovalStatus, Role } from "@/types/auth"
+import type { AppointmentStatus, SlotStatus } from "@/types/appointments"
 import type { VerificationStatus } from "@/types/catalog"
 import {
+  Activity,
   Ban,
+  CalendarCheck,
   CheckCircle2,
   Clock3,
   ShieldCheck,
   Stethoscope,
   UserRound,
+  UserX,
   XCircle,
 } from "lucide-react"
 
@@ -108,6 +112,92 @@ export function RoleBadge({
     <Badge variant={config.variant} className={className}>
       <Icon />
       {config.label}
+    </Badge>
+  )
+}
+
+export function SlotStatusBadge({
+  status,
+  className,
+}: {
+  status: SlotStatus
+  className?: string
+}) {
+  if (status === "available") {
+    return (
+      <Badge variant="success" className={className}>
+        <CheckCircle2 />
+        Available
+      </Badge>
+    )
+  }
+  if (status === "booked") {
+    return (
+      <Badge variant="info" className={className}>
+        <CalendarCheck />
+        Booked
+      </Badge>
+    )
+  }
+  return (
+    <Badge variant="secondary" className={className}>
+      <Ban />
+      Blocked
+    </Badge>
+  )
+}
+
+export function AppointmentStatusBadge({
+  status,
+  className,
+}: {
+  status: AppointmentStatus
+  className?: string
+}) {
+  if (status === "pending") {
+    return (
+      <Badge variant="warning" className={className}>
+        <Clock3 />
+        Pending
+      </Badge>
+    )
+  }
+  if (status === "confirmed") {
+    return (
+      <Badge variant="info" className={className}>
+        <CalendarCheck />
+        Confirmed
+      </Badge>
+    )
+  }
+  if (status === "in-progress") {
+    return (
+      <Badge variant="brand" className={className}>
+        <Activity />
+        In progress
+      </Badge>
+    )
+  }
+  if (status === "completed") {
+    return (
+      <Badge variant="success" className={className}>
+        <CheckCircle2 />
+        Completed
+      </Badge>
+    )
+  }
+  if (status === "cancelled") {
+    return (
+      <Badge variant="destructive" className={className}>
+        <XCircle />
+        Cancelled
+      </Badge>
+    )
+  }
+  return (
+    <Badge variant="secondary" className={className}>
+      <UserX />
+      No-show
     </Badge>
   )
 }

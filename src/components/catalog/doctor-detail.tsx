@@ -1,5 +1,6 @@
 "use client"
 
+import { DoctorBooking } from "@/components/catalog/doctor-booking"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -220,19 +221,22 @@ export function DoctorDetail({ id }: { id: string }) {
                   </p>
                   <Button
                     className="mt-4 w-full bg-white bg-none text-brand-deep shadow-none hover:bg-white/90 hover:brightness-100"
-                    disabled
+                    nativeButton={false}
+                    render={<a href="#book-appointment" />}
                   >
                     <CalendarClock />
                     Book appointment
                   </Button>
                   <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-white/65">
                     <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-mint" />
-                    Online booking is coming in a later phase. This profile is
-                    verified for listing only.
+                    Browse live availability and reserve a time with this verified
+                    specialist.
                   </p>
                 </div>
               </div>
             </section>
+
+            <DoctorBooking doctor={doctor} />
 
             <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
               <div className="space-y-5">

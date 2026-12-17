@@ -24,6 +24,8 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
+  CalendarClock,
+  CalendarDays,
   ChevronDown,
   LayoutDashboard,
   LayoutGrid,
@@ -51,13 +53,17 @@ export interface DashboardUser {
 type NavItemId =
   | "overview"
   | "account"
+  | "appointments"
   | "doctors"
   | "clinics"
   | "operator-application"
   | "operator-profile"
+  | "operator-slots"
+  | "operator-appointments"
   | "admin-operators"
   | "admin-providers"
   | "admin-departments"
+  | "admin-appointments"
 
 interface DashboardNavItem {
   id: NavItemId
@@ -116,6 +122,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             href: "/admin?tab=departments",
             icon: LayoutGrid,
           },
+          {
+            id: "admin-appointments",
+            label: "Appointment Oversight",
+            href: "/admin?tab=appointments",
+            icon: CalendarClock,
+          },
         ],
       },
     ]
@@ -137,6 +149,18 @@ function getNavSections(role: Role): DashboardNavSection[] {
             label: "Provider Profile",
             href: "/operator/profile",
             icon: Stethoscope,
+          },
+          {
+            id: "operator-slots",
+            label: "Slot Management",
+            href: "/operator/slots",
+            icon: CalendarDays,
+          },
+          {
+            id: "operator-appointments",
+            label: "Appointment Queue",
+            href: "/operator/appointments",
+            icon: CalendarClock,
           },
           {
             id: "operator-application",
@@ -164,6 +188,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
           label: "Overview",
           href: "/dashboard",
           icon: LayoutDashboard,
+        },
+        {
+          id: "appointments",
+          label: "My Appointments",
+          href: "/appointments",
+          icon: CalendarDays,
         },
         {
           id: "doctors",
@@ -199,14 +229,27 @@ function getActiveItemId(
   if (pathname === "/operator/profile" || pathname.startsWith("/operator/profile/")) {
     return role === "operator" ? "operator-profile" : null
   }
+  if (pathname === "/operator/slots" || pathname.startsWith("/operator/slots/")) {
+    return role === "operator" ? "operator-slots" : null
+  }
+  if (
+    pathname === "/operator/appointments" ||
+    pathname.startsWith("/operator/appointments/")
+  ) {
+    return role === "operator" ? "operator-appointments" : null
+  }
   if (pathname === "/operator") {
     return role === "operator" ? "operator-application" : null
+  }
+  if (pathname === "/appointments") {
+    return role === "user" ? "appointments" : null
   }
   if (pathname === "/admin") {
     if (role !== "admin") return null
     const tab = searchParams.get("tab")
     if (tab === "operators") return "admin-operators"
     if (tab === "departments") return "admin-departments"
+    if (tab === "appointments") return "admin-appointments"
     return "admin-providers"
   }
   if (pathname === "/doctors" || pathname.startsWith("/doctors/")) {

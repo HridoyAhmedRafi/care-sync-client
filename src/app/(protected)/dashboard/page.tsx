@@ -340,8 +340,8 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle>Your patient workspace is ready</CardTitle>
             <CardDescription>
-              Your account is set up and secured. Appointment booking, telehealth and
-              visit history will appear here as CareSync grows.
+              Book consultations with verified doctors and clinics, then track your
+              upcoming visits, appointment codes and visit history from one place.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -381,6 +381,15 @@ export default function DashboardPage() {
               })}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/appointments" />}
+              >
+                <CalendarDays />
+                My appointments
+                <ArrowRight />
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -433,13 +442,29 @@ export default function DashboardPage() {
           <BadgeCheck className="size-5" />
           <AlertTitle>Operator access is active</AlertTitle>
           <AlertDescription className="mt-1">
-            Your Doctor / Clinic account is approved. Open the operator area to see your
-            unlocked workspace.
+            Your Doctor / Clinic account is approved. Manage your consultation slots,
+            fees and appointment queue from the operator area.
           </AlertDescription>
-          <div className="col-start-2 mt-3">
-            <Button size="sm" nativeButton={false} render={<Link href="/operator" />}>
-              Open operator area
+          <div className="col-start-2 mt-3 flex flex-wrap gap-2">
+            <Button size="sm" nativeButton={false} render={<Link href="/operator/slots" />}>
+              Manage slots
               <ArrowRight />
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/operator/appointments" />}
+            >
+              Appointment queue
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/operator" />}
+            >
+              Operator area
             </Button>
           </div>
         </Alert>

@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 5 - Catalog & Discovery (complete) + Dashboard Layout & ImgBB Configuration + Global Image Upload System improvements (complete; awaiting approval before Phase 6).
+Phase 6 — Slots & Appointment Booking (complete; awaiting approval before Phase 7).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, and a global file-based image upload system (signup photo, dashboard profile photo, provider profile image). All user-facing manual image URL inputs and URL fallbacks have been removed; images are uploaded through the authenticated server ImgBB endpoint and the returned URL is stored internally in the database. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Booking, payments, and AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, and the Phase 6 booking experience: live public doctor availability/booking, patient appointment history and cancellation, operator slot management and appointment queue, and admin appointment oversight. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Payments, prescriptions, reviews, analytics and the AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -118,7 +118,7 @@ Repository state: CareSync client includes the custom brand design system, authe
   - Added `src/components/ui/textarea.tsx` and styled native select wrapper `src/components/ui/select.tsx`; shared `select-field.tsx`, `pagination.tsx`, and `VerificationStatusBadge` in `status-badge.tsx`.
 - **Public discovery pages**:
   - `/doctors` — verified doctor directory with debounced search, department/location/fee filters synced to URL query params, whitelisted sort (relevance, fee asc/desc, experience, newest), server-side pagination, responsive verified doctor cards, skeletons, empty and error+retry states.
-  - `/doctors/[id]` — doctor profile with verified badge, specialty, qualifications, experience, bio, consultation fee, location/address, clinic affiliation link, consultation modes; booking CTA is disabled with a “coming in a later phase” note; not-found state; never shows private license/documents.
+  - `/doctors/[id]` — doctor profile with verified badge, specialty, qualifications, experience, bio, consultation fee, location/address, clinic affiliation link, consultation modes; booking CTA was disabled with a “coming in a later phase” note in Phase 5 (superseded by live booking in Phase 6); not-found state; never shows private license/documents.
   - `/clinics` and `/clinics/[id]` — verified clinic directory and details with name, image, location, description, departments and associated public doctors.
   - `/departments` — active departments browser with real backend doctor/clinic counts linking to `/doctors?department=<slug>`.
   - Added catalog components in `src/components/catalog/`: `catalog-directory.tsx`, `provider-filters.tsx`, `doctor-card.tsx`, `doctor-detail.tsx`, `clinic-card.tsx`, `clinic-detail.tsx`, `department-card.tsx`, `departments-browser.tsx`, `department-icon.tsx`, `verified-badge.tsx`.
@@ -169,7 +169,7 @@ Repository state: CareSync client includes the custom brand design system, authe
   - Added `src/components/layout/dashboard-shell.tsx`: desktop left sidebar, sticky topbar with workspace label/page title/user account menu, main content area, and responsive mobile/tablet sidebar drawer with overlay, close button, Escape handling, body scroll lock, active-item highlighting, role badge, sign-out, and smooth CareSync-styled interactions.
   - Updated `src/app/(protected)/layout.tsx` to preserve the existing client session guard and wrap authenticated pages in `DashboardShell`.
   - Sidebar menus are role-specific and reuse only existing routes:
-    - Patient (`user`): Overview (`/dashboard`), Find Doctors (`/doctors`), Find Clinics (`/clinics`), Profile & Account (`/dashboard?section=account#account-details`). “My Appointments” omitted because no route exists yet; profile/settings maps to the existing account details section on `/dashboard`.
+    - Patient (`user`): Overview (`/dashboard`), Find Doctors (`/doctors`), Find Clinics (`/clinics`), Profile & Account (`/dashboard?section=account#account-details`). “My Appointments” was omitted in this dashboard-layout task because no route existed yet; it was added in Phase 6 (`/appointments`). Profile/settings maps to the existing account details section on `/dashboard`.
     - Operator: Overview (`/dashboard`), Provider Profile (`/operator/profile`), Application / Verification Status (`/operator`), Profile Management (`/dashboard?section=account#account-details`).
     - Admin: Overview (`/dashboard`), Operator Management (`/admin?tab=operators`), Provider Verification (`/admin?tab=providers`), Department Management (`/admin?tab=departments`).
   - Updated `AdminConsole` to derive the active tab from the `?tab=` query param and update it via `router.replace(..., { scroll: false })`, keeping admin tabs and sidebar active state in sync; wrapped `/admin` page in Suspense for `useSearchParams`.
@@ -223,7 +223,66 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `PROGRESS.md`
 - Server: `src/lib/imgbb.ts`, `src/modules/provider/provider.validation.ts`, `src/modules/provider/provider.service.ts`, `PROGRESS.md`
 
+### Phase 6 — Slots & Appointment Booking
+- **Data layer & shared UI**:
+  - Added `src/types/appointments.ts` (slot/appointment statuses, public slots/availability, operator slot, appointment DTOs, query/filter types, pagination responses).
+  - Added `src/lib/appointments.ts`: public `fetchDoctorAvailability`/`fetchDoctorSlots`; patient `bookAppointment`, `fetchMyAppointments`, `fetchMyAppointment`, `cancelMyAppointment`; operator `fetchOperatorSlots`, `createOperatorSlot`, `createOperatorSlotsBulk`, `updateOperatorSlot`, `deleteOperatorSlot`, `setOperatorSlotBlocked`, `fetchOperatorAppointments`, `fetchOperatorAppointment`, `updateOperatorAppointmentStatus`; admin `fetchAdminAppointments`/`fetchAdminAppointment`.
+  - Extended `src/lib/format.ts` with date-only parsing/formatting without UTC shift (`parseDateOnly`, `toDateInputValue`, `todayDateString`, `addDaysToDateString`, `formatDateOnly`), time labels/ranges, date-time formatting, consultation-mode labels, slot/appointment status labels.
+  - Added `SlotStatusBadge` and `AppointmentStatusBadge` to `src/components/shared/status-badge.tsx`.
+- **Public doctor booking** (`src/components/catalog/doctor-booking.tsx`, integrated into `src/components/catalog/doctor-detail.tsx`):
+  - Replaced the disabled “Book appointment” CTA with a real anchor to a live booking card on the doctor detail page.
+  - Loads real availability for today..+29 days from the public API, shows a 3×10-day date strip with per-day open-slot counts, available/unavailable states, time/fee/mode/clinic per slot, loading skeletons, empty and error+retry states.
+  - Booking dialog handles guest (sign in/create account with safe `?next=` return to the doctor page), non-patient accounts (blocked with explanation), and patient confirmation with server-derived fee/mode summary; success dialog shows the appointment code/status and links to `/appointments`; `409` conflicts refresh availability.
+  - `src/components/auth/login-form.tsx` now honors a safe same-origin `next` query param after email/password and Google sign-in (defaults to `/dashboard`).
+- **Patient appointments** (`src/app/(protected)/appointments/page.tsx`, `src/components/appointments/patient-appointments.tsx`):
+  - Upcoming/Past/All tabs, status filter, pagination, loading/empty/error states, appointment cards with code, provider/department/clinic, date/time, mode, fee, status badge and cancellation summary.
+  - Detail dialog with appointment summary and status history; cancel eligible appointments via accessible `ConfirmDialog` + toast; completed/cancelled appointments cannot be cancelled; only the patient's own appointments are ever fetched.
+- **Operator slot management** (`src/app/(protected)/operator/slots/page.tsx`, `src/components/operator/slot-manager.tsx`):
+  - Checks the operator's own provider profile; shows locked/empty states for missing, pending, rejected or inactive profiles; approved+active providers get the full manager.
+  - Upcoming/Previous/All scope, status/date filters, pagination, slot table with date/time/mode/fee/status and edit/block/unblock/delete actions gated by server-provided capabilities.
+  - Individual create/edit dialog with client-side validation mirroring the server (future date/time, end after start, fee bounds, offered modes); bulk generator dialog with date range, weekday selection, time window, duration, fee/mode, live slot/day count preview and limits; delete via `ConfirmDialog`; block/unblock with toasts and refresh.
+- **Operator appointment queue** (`src/app/(protected)/operator/appointments/page.tsx`, `src/components/operator/appointment-queue.tsx`):
+  - Own-provider queue with Upcoming/Past/All tabs, status/date filters, debounced search by appointment code or patient name/email, pagination, loading/empty/error states.
+  - Appointment rows with code, patient summary, visit mode/fee, status badge and contextual actions only for valid transitions: Confirm (`pending`), Start (`pending|confirmed`), No-show (`pending|confirmed`), Cancel with optional reason (`pending|confirmed`), Complete (`in-progress`); `ConfirmDialog`/cancel dialog + toasts; detail dialog with summary and status history.
+- **Admin appointment oversight** (`src/components/admin/admin-appointments.tsx`, updated `src/components/admin/admin-console.tsx`):
+  - New Appointments tab (`/admin?tab=appointments`) with platform-wide list, status/date/provider/patient/code filters, pagination, loading/empty/error states, and a detail dialog with summary + status history using minimal sensitive data. No payment/analytics UI.
+- **Navigation & workspace links**:
+  - `src/components/layout/dashboard-shell.tsx`: patient nav adds My Appointments (`/appointments`); operator nav adds Slot Management (`/operator/slots`) and Appointment Queue (`/operator/appointments`); admin nav adds Appointment Oversight (`/admin?tab=appointments`); active-route detection covers all new routes/tabs.
+  - `src/app/(protected)/dashboard/page.tsx`: patient workspace links to `/appointments`; approved operator alert links to slot management/queue; copy updated for real booking.
+  - `src/app/(protected)/operator/page.tsx`: approved operator next steps link to slot management and appointment queue.
+- **Scope note**: no Stripe/payment UI, card data, paid status, receipts or payment history were added; Phase 7 can extend the existing appointment flows.
+
+### Changed / created files (Phase 6)
+- `src/types/appointments.ts` (new)
+- `src/lib/appointments.ts` (new)
+- `src/lib/format.ts`, `src/components/shared/status-badge.tsx`
+- `src/components/catalog/doctor-booking.tsx` (new), `src/components/catalog/doctor-detail.tsx`
+- `src/components/auth/login-form.tsx`
+- `src/components/appointments/patient-appointments.tsx` (new)
+- `src/components/operator/slot-manager.tsx`, `src/components/operator/appointment-queue.tsx` (new)
+- `src/components/admin/admin-appointments.tsx` (new), `src/components/admin/admin-console.tsx`
+- `src/app/(protected)/appointments/page.tsx` (new)
+- `src/app/(protected)/operator/slots/page.tsx`, `src/app/(protected)/operator/appointments/page.tsx` (new)
+- `src/components/layout/dashboard-shell.tsx`
+- `src/app/(protected)/dashboard/page.tsx`, `src/app/(protected)/operator/page.tsx`
+- `PROGRESS.md`
+
 ## Verification results
+
+### Phase 6
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes generated include `/appointments`, `/operator/slots`, `/operator/appointments`, `/admin?tab=appointments` (same `/admin` route) alongside existing public/auth/protected routes.
+- Headless Chrome (CDP) + live API end-to-end UI smoke test (`phase6-client-test.mjs`) — **39/39 checks passed**, covering:
+  - public doctor detail renders live booking card/date strip/slots with real time/fee/mode, no disabled “coming later” CTA, guest booking dialog prompts sign-in, no horizontal overflow desktop;
+  - patient sign-in + UI booking succeeds with appointment code, persists a pending appointment for the session patient, and refreshes the booked slot to unavailable publicly;
+  - patient appointments page lists own appointments with code/doctor/department/fee/status, active sidebar link, detail dialog with status history; cancellation via confirmation dialog persists `cancelled` and releases the slot for rebooking; mobile no horizontal overflow;
+  - operator slot manager lists real statuses, active sidebar link, bulk dialog preview, create/edit/block/delete flows persist correctly via UI;
+  - operator appointment queue shows own patient summary, active sidebar link, debounced code search, valid `pending→confirmed→in-progress→completed` transitions, no invalid actions on completed appointments, cancellation with reason releases slot, detail history dialog;
+  - admin appointments tab lists platform appointments, active sidebar link, status filter and code/provider filters, detail dialog with status history and no payment data;
+  - existing public doctors directory still renders; test cleanup removed only temporary users/providers/slots/appointments, leaving pre-existing records untouched.
+- Backend API + concurrency harness (`care-sync-server` `phase6-server-test.mjs`) — 92/92 checks passed (details in server `PROGRESS.md`), including simultaneous booking exactly one success/one `409`.
+- No Git commits or pushes performed; client `.env` unchanged (only `NEXT_PUBLIC_API_URL`), no secrets printed/committed.
 
 ### Global Image Upload System
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -295,7 +354,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Await approval for Phase 6 — booking/schedules/slots, double-booking prevention, payments/Stripe, prescriptions, patient appointment history, AI assistant, analytics/earnings. Do not start automatically.
+- Await approval for Phase 7 — payments (Stripe Checkout + webhooks), prescriptions, reviews, analytics/earnings, AI assistant. Do not start automatically.
 - Configure real Google OAuth credentials on the server and test the browser Google consent/callback flow end-to-end; register callback URL `http://localhost:5000/api/auth/callback/google` in Google Cloud Console for local dev.
 - Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
 - Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
@@ -311,7 +370,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Profile and signup images are selected as files only and uploaded through the authenticated server ImgBB endpoint; the returned URL is stored internally in Better Auth user `image` / provider `image`. No user-facing manual image URL inputs remain; provider profile image is required before saving/submitting.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
-- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests).
+- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–6).
+- Phase 6 booking UI depends on the Express API for availability/booking; if the API is down, the booking card shows an error state with retry. Public availability is requested for today..+29 days in 10-day windows (server cap 31 days).
 
 ## Important architectural decisions
 
@@ -331,7 +391,11 @@ Repository state: CareSync client includes the custom brand design system, authe
 - ImgBB uploads are server-side only via `IMGBB_API_KEY` (never exposed in client env); `src/lib/image-upload.ts` + `ImageUploadField` handle file validation, preview, upload/replace/remove states for signup, dashboard avatar and provider profile. No manual image URL inputs or URL fallbacks are allowed in user-facing forms; the ImgBB URL is stored internally only.
 - Doctor/clinic filters, sort and pagination are URL-driven (`?q=&department=&location=&minFee=&maxFee=&sort=&page=&pageSize=`) and server-side; department cards link to `/doctors?department=<slug>`. Never invent ratings, counts, or testimonials in UI; show real backend data or honest empty/loading/error states.
 - Provider ownership/verification is server-enforced: operators edit only their own profile and never send owner/status fields; only admins approve/reject/suspend/reactivate via `/api/v1/admin/providers/*`. Public listings only show approved + active providers.
-- Booking is intentionally not implemented in Phase 5: doctor detail CTA is disabled and marked as coming in a later phase.
+- Booking is implemented in Phase 6 through the public doctor detail page using live server availability/slots; there are no hardcoded or fake slots. Guests are routed to sign in/create an account with a safe return path; only patient (`user`) accounts can book; fees/modes are always server-derived.
+- Slot/appointment UI uses wall-clock date-only helpers (`parseDateOnly`/`formatDateOnly`) to avoid UTC date shifts; page sizes stay within the server cap (`pageSize` max 24).
+- Operator slot management is gated by the operator's own provider profile (`verificationStatus === "approved"` and `isActive`); server-side ownership/RBAC remains authoritative and the UI only shows server-provided edit/block/delete capabilities.
+- Appointment status actions in the operator queue mirror the server transition rules and are hidden when invalid; cancellations use `ConfirmDialog`/dialog + toast, never native `alert`/`confirm`.
+- Admin appointment oversight is read-only with minimal sensitive data; no payments/analytics were added in Phase 6.
 - React lint rule `react-hooks/set-state-in-effect` is enabled; avoid synchronous setState in effect bodies (derive loading from loaded request keys, guard render-time sync, update state in async callbacks).
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
 - Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success.
@@ -341,7 +405,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-The dashboard layout, ImgBB configuration and global file-based image upload system are complete and left uncommitted for manual Git handling per instruction. Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
+Phase 6 (public booking, patient appointments, operator slots/queue, admin appointment oversight) is complete and left uncommitted for manual Git handling. Await approval to begin Phase 7 (payments/Stripe Checkout + webhooks, prescriptions, reviews, analytics/earnings, AI assistant). Do not start Phase 7 work before approval. When approved, extend the existing appointment detail/booking flows with payment state while keeping server-derived pricing and the existing atomic booking/status rules.
 
 ## Development notes for another AI coding agent
 

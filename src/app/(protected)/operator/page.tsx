@@ -436,7 +436,26 @@ export default function OperatorPage() {
                   Your verified status means patients and administrators can trust that
                   your provider account has been reviewed.
                 </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button
+                    nativeButton={false}
+                    render={<Link href="/operator/slots" />}
+                  >
+                    <CalendarDays />
+                    Manage slots
+                    <ArrowRight />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href="/operator/appointments" />}
+                  >
+                    <Clock3 />
+                    Appointment queue
+                  </Button>
+                </div>
                 <Button
+                  variant="outline"
                   className="w-full"
                   nativeButton={false}
                   render={<Link href="/dashboard" />}

@@ -17,6 +17,15 @@ import { toast } from "sonner"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+function getSafeNextPath(): string {
+  if (typeof window === "undefined") return "/dashboard"
+  const next = new URLSearchParams(window.location.search).get("next")
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
+    return next
+  }
+  return "/dashboard"
+}
+
 export function LoginForm() {
   const router = useRouter()
   const [email, setEmail] = useState("")
@@ -77,7 +86,7 @@ export function LoginForm() {
 
       clearAccessToken()
       toast.success("Welcome back to CareSync")
-      router.push("/dashboard")
+      router.push(getSafeNextPath())
       router.refresh()
     } catch {
       const message = "Unable to reach the CareSync server. Please try again."
@@ -94,7 +103,7 @@ export function LoginForm() {
     try {
       const { error: authError } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: `${window.location.origin}${getSafeNextPath()}`,
       })
       if (authError) {
         const message = authError.message ?? "Google sign-in failed. Please try again."

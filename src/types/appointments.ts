@@ -1,0 +1,180 @@
+import type {
+  ConsultationMode,
+  PaginationMeta,
+  ProviderType,
+} from "@/types/catalog";
+
+export type SlotStatus = "available" | "booked" | "blocked";
+export type AppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "in-progress"
+  | "completed"
+  | "cancelled"
+  | "no-show";
+export type AppointmentStatusFilter = AppointmentStatus | "all";
+export type AppointmentScope = "upcoming" | "past" | "all";
+export type SlotScope = "upcoming" | "previous" | "all";
+
+export interface SlotClinicSummary {
+  id: string;
+  name: string;
+}
+
+export interface PublicSlot {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: ConsultationMode;
+  status: SlotStatus;
+  available: boolean;
+  clinic: SlotClinicSummary | null;
+}
+
+export interface SlotAvailabilityDay {
+  date: string;
+  totalSlots: number;
+  availableSlots: number;
+}
+
+export interface DoctorAvailabilityResponse {
+  doctorId: string;
+  dates: SlotAvailabilityDay[];
+}
+
+export interface DoctorSlotsResponse {
+  doctorId: string;
+  date: string;
+  slots: PublicSlot[];
+}
+
+export interface OperatorSlot {
+  id: string;
+  providerId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: ConsultationMode;
+  status: SlotStatus;
+  appointmentId: string | null;
+  clinic: SlotClinicSummary | null;
+  isPast: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canBlock: boolean;
+  canUnblock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SlotInput {
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: ConsultationMode;
+}
+
+export interface OperatorSlotQuery {
+  scope?: SlotScope;
+  status?: SlotStatus | "all";
+  date?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AppointmentProviderSummary {
+  id: string;
+  name: string;
+  slug: string;
+  providerType: ProviderType;
+  image: string | null;
+}
+
+export interface AppointmentDepartment {
+  id: string;
+  name: string;
+}
+
+export interface AppointmentClinic {
+  id: string;
+  name: string;
+}
+
+export interface AppointmentPatientSummary {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+}
+
+export interface AppointmentStatusEvent {
+  status: AppointmentStatus;
+  changedAt: string;
+  note: string | null;
+}
+
+export interface Appointment {
+  id: string;
+  code: string;
+  status: AppointmentStatus;
+  provider: AppointmentProviderSummary;
+  department: AppointmentDepartment | null;
+  clinic: AppointmentClinic | null;
+  patient?: AppointmentPatientSummary | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  mode: ConsultationMode;
+  consultationFee: number;
+  cancelledAt: string | null;
+  cancelledBy: "patient" | "operator" | null;
+  cancellationReason: string | null;
+  statusHistory: AppointmentStatusEvent[];
+  canCancel: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppointmentListResponse {
+  appointments: Appointment[];
+  pagination: PaginationMeta;
+}
+
+export interface PatientAppointmentQuery {
+  scope?: AppointmentScope;
+  status?: AppointmentStatusFilter;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface OperatorAppointmentQuery {
+  scope?: AppointmentScope;
+  status?: AppointmentStatusFilter;
+  date?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminAppointmentQuery {
+  status?: AppointmentStatusFilter;
+  providerId?: string;
+  provider?: string;
+  patientId?: string;
+  patient?: string;
+  date?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export type OperatorAppointmentActionStatus =
+  | "confirmed"
+  | "in-progress"
+  | "completed"
+  | "cancelled"
+  | "no-show";
