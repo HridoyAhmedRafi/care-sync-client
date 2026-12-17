@@ -2,9 +2,11 @@ import { Logo } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { HomeDiscovery } from "@/components/home/home-discovery"
 import {
   ArrowRight,
   BadgeCheck,
+  Building2,
   CalendarCheck2,
   CheckCircle2,
   Circle,
@@ -12,11 +14,13 @@ import {
   HeartPulse,
   LockKeyhole,
   LogIn,
+  Search,
   ShieldCheck,
   Sparkles,
   Stethoscope,
   UserRound,
   Video,
+  Wallet,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -55,7 +59,7 @@ const features = [
     icon: ShieldCheck,
     title: "Verified provider network",
     description:
-      "Every Doctor and Clinic account is reviewed by a CareSync administrator before operator tools are unlocked, so patients can book with confidence.",
+      "Every Doctor and Clinic account is reviewed by a CareSync administrator before operator tools are unlocked, so patients can choose care with confidence.",
     tag: "Trusted access",
   },
   {
@@ -158,7 +162,7 @@ export default function HomePage() {
           </div>
 
           <div className="animate-fade-up [animation-delay:120ms]">
-            <div className="relative mx-auto h-[440px] w-full max-w-[480px] sm:h-[500px] lg:max-w-none">
+            <div className="relative mx-auto h-[440px] w-full max-w-[480px] sm:h-[480px] lg:max-w-none">
               <div
                 aria-hidden="true"
                 className="absolute inset-x-6 top-8 bottom-8 rotate-[-4deg] rounded-[2.5rem] bg-gradient-to-br from-brand-teal/15 via-primary/10 to-brand-sky/20"
@@ -168,55 +172,60 @@ export default function HomePage() {
                 className="absolute inset-x-10 top-4 bottom-12 rotate-[3deg] rounded-[2.5rem] border border-primary/10 bg-card/40"
               />
 
-              <div className="animate-float absolute top-10 left-0 z-10 w-[82%] max-w-[330px] rounded-3xl border border-border/70 bg-card/95 p-5 shadow-lift backdrop-blur-sm sm:left-2">
+              <div className="animate-float absolute top-12 left-0 z-10 w-[84%] max-w-[340px] rounded-3xl border border-border/70 bg-card/95 p-5 shadow-lift backdrop-blur-sm sm:left-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Logo showWordmark={false} href={null} size="sm" />
                     <span className="text-xs font-bold tracking-wide text-foreground uppercase">
-                      Upcoming visit
+                      CareSync directory
                     </span>
                   </div>
-                  <Badge variant="success">Confirmed</Badge>
+                  <Badge variant="success">Verified</Badge>
                 </div>
 
-                <div className="mt-4 flex items-center gap-3">
-                  <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white shadow-glow">
-                    AH
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground">
-                      Dr. Amelia Hart
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      Family Medicine · Follow-up
-                    </p>
-                  </div>
-                  <span className="ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                    <Video className="size-4.5" />
-                  </span>
+                <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <Search className="size-4 shrink-0 text-primary" />
+                  Search doctors, clinics &amp; departments
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-muted/60 px-3 py-2.5">
-                    <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Date
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-foreground">Today, 3:30 PM</p>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 px-3 py-2.5">
-                    <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Visit type
-                    </p>
-                    <p className="mt-0.5 text-xs font-bold text-foreground">Video consult</p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-primary to-primary-strong px-3.5 py-2.5 text-xs font-semibold text-white">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Video className="size-3.5" />
-                    Join waiting room
-                  </span>
-                  <ArrowRight className="size-3.5" />
+                <div className="mt-4 space-y-2.5">
+                  {[
+                    {
+                      icon: Stethoscope,
+                      title: "Verified doctor profiles",
+                      text: "Specialty, qualifications and fees at a glance",
+                    },
+                    {
+                      icon: Building2,
+                      title: "Clinic affiliations",
+                      text: "See which verified clinics doctors practice at",
+                    },
+                    {
+                      icon: ShieldCheck,
+                      title: "Admin-reviewed listings",
+                      text: "Only approved, active profiles appear publicly",
+                    },
+                  ].map((row) => {
+                    const Icon = row.icon
+                    return (
+                      <div
+                        key={row.title}
+                        className="flex items-center gap-3 rounded-xl border border-border/60 bg-card px-3.5 py-2.5"
+                      >
+                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong">
+                          <Icon className="size-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-foreground">
+                            {row.title}
+                          </p>
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            {row.text}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
@@ -230,51 +239,29 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="animate-float-slow absolute bottom-6 left-2 z-20 w-[70%] max-w-[260px] rounded-2xl border border-border/70 bg-card/95 p-4 shadow-lift backdrop-blur-sm [animation-delay:0.6s] sm:left-8">
+              <div className="animate-float-slow absolute bottom-6 left-2 z-20 w-[68%] max-w-[250px] rounded-2xl border border-border/70 bg-card/95 p-4 shadow-lift backdrop-blur-sm [animation-delay:0.6s] sm:left-8">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                    Health snapshot
+                    Transparent fees
                   </p>
-                  <HeartPulse className="size-4 text-brand-coral" />
+                  <Wallet className="size-4 text-primary" />
                 </div>
-                <svg
-                  viewBox="0 0 180 40"
-                  fill="none"
-                  className="mt-2 h-9 w-full text-primary"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 24h28l8-14 12 26 10-20 8 12 10-6h14l8-8 10 14h34l8-10 10 6h26"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray="240"
-                    className="animate-draw"
-                  />
-                </svg>
-                <div className="mt-2 flex items-center justify-between text-[11px]">
-                  <span className="text-muted-foreground">
-                    Heart rate <strong className="font-bold text-foreground">72 bpm</strong>
-                  </span>
-                  <span className="font-semibold text-success">Steady</span>
-                </div>
+                <p className="mt-2 text-xs font-semibold text-foreground">
+                  Compare consultation fees
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  Filter verified specialists by department, location and fee
+                  range before you choose.
+                </p>
               </div>
 
               <div className="animate-float absolute right-0 bottom-24 z-10 flex items-center gap-2.5 rounded-2xl border border-border/70 bg-card/95 px-3.5 py-2.5 shadow-lift backdrop-blur-sm [animation-delay:1.8s]">
-                <div className="flex -space-x-2">
-                  {["MC", "JR", "SK"].map((initials) => (
-                    <span
-                      key={initials}
-                      className="inline-flex size-7 items-center justify-center rounded-full border-2 border-card bg-gradient-to-br from-brand-sky to-brand-teal text-[9px] font-bold text-white"
-                    >
-                      {initials}
-                    </span>
-                  ))}
-                </div>
+                <span className="inline-flex size-8 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+                  <Video className="size-4.5" />
+                </span>
                 <div>
-                  <p className="text-xs font-bold text-foreground">Care team</p>
-                  <p className="text-[10px] text-muted-foreground">3 specialists ready</p>
+                  <p className="text-xs font-bold text-foreground">Flexible visits</p>
+                  <p className="text-[10px] text-muted-foreground">In-person &amp; online options</p>
                 </div>
               </div>
 
@@ -312,7 +299,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="why" className="scroll-mt-20 py-16 sm:py-20 lg:py-24">
+      <HomeDiscovery />
+
+      <section id="why" className="scroll-mt-20 border-t border-border/60 py-16 sm:py-20 lg:py-24">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-[11px] font-bold tracking-[0.18em] text-primary uppercase">
