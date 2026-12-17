@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 4 — Client Foundation & Custom UI Design (complete; awaiting approval before Phase 5).
+Phase 5 — Catalog & Discovery (complete; awaiting approval before Phase 6).
 
-Repository state: CareSync client now has a custom brand design system, branded UI primitives, responsive app shell (header + footer), redesigned split-screen login, redesigned signup with account-type selection and optional profile image URL, polished landing page, and redesigned protected dashboards. Authentication and API integration remain unchanged and working against the Express backend. No Phase 5+ business features (doctor search/catalog, booking, payments, AI assistant) implemented yet.
+Repository state: CareSync client includes the custom brand design system, authentication integration, and full Phase 5 catalog/discovery experience: public doctor directory and details, public clinic directory and details, department browser, live homepage featured specialists and active departments, operator provider profile workspace (create/update/submit with status/rejection reason), and admin provider verification queue plus department management. Booking, payments, and AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -111,7 +111,73 @@ Repository state: CareSync client now has a custom brand design system, branded 
 - `src/components/auth/auth-shell.tsx` (new), `src/components/auth/google-icon.tsx` (new), `src/components/auth/login-form.tsx` (rewritten), `src/components/auth/register-form.tsx` (rewritten)
 - `PROGRESS.md`
 
+### Phase 5 — Catalog & Discovery
+- **Data layer & shared UI**:
+  - Added `src/types/catalog.ts` (public/admin/operator provider, department, clinic, pagination, filter/sort types).
+  - Added unauthenticated public fetch helper `src/lib/public-api.ts`, catalog/provider/admin API wrappers `src/lib/catalog.ts`, and formatting/label helpers `src/lib/format.ts`.
+  - Added `src/components/ui/textarea.tsx` and styled native select wrapper `src/components/ui/select.tsx`; shared `select-field.tsx`, `pagination.tsx`, and `VerificationStatusBadge` in `status-badge.tsx`.
+- **Public discovery pages**:
+  - `/doctors` — verified doctor directory with debounced search, department/location/fee filters synced to URL query params, whitelisted sort (relevance, fee asc/desc, experience, newest), server-side pagination, responsive verified doctor cards, skeletons, empty and error+retry states.
+  - `/doctors/[id]` — doctor profile with verified badge, specialty, qualifications, experience, bio, consultation fee, location/address, clinic affiliation link, consultation modes; booking CTA is disabled with a “coming in a later phase” note; not-found state; never shows private license/documents.
+  - `/clinics` and `/clinics/[id]` — verified clinic directory and details with name, image, location, description, departments and associated public doctors.
+  - `/departments` — active departments browser with real backend doctor/clinic counts linking to `/doctors?department=<slug>`.
+  - Added catalog components in `src/components/catalog/`: `catalog-directory.tsx`, `provider-filters.tsx`, `doctor-card.tsx`, `doctor-detail.tsx`, `clinic-card.tsx`, `clinic-detail.tsx`, `department-card.tsx`, `departments-browser.tsx`, `department-icon.tsx`, `verified-badge.tsx`.
+- **Homepage**:
+  - Added `src/components/home/home-discovery.tsx` fetching real `fetchFeaturedSpecialists(3)` and active `fetchDepartments()` with skeletons/empty/error+retry.
+  - Updated `src/app/page.tsx`: removed invented hero mock data (fake doctor, 72 bpm, 3 specialists) and replaced with honest directory feature cards; featured specialists and active departments now come from the backend.
+- **Operator provider profile**:
+  - Added `/operator/profile` (`src/app/(protected)/operator/profile/page.tsx`) and `src/components/operator/provider-profile-manager.tsx`: view/create/update profile, immutable provider type after create, ordered department selection (first = primary specialty), qualifications, license number, experience, fee, location, address, consultation modes, clinic affiliation for doctors, profile image URL + ImgBB upload button when server reports uploads configured (graceful URL fallback when unconfigured), private verification document URLs textarea, status banner with rejection reason/status history, and resubmit for rejected profiles.
+  - Validation mirrors server constraints; status/verification fields are never sent by the client.
+  - Updated `/operator` page to link to `/operator/profile`.
+- **Admin console**:
+  - Refactored `/admin` into tabbed `src/components/admin/admin-console.tsx`: Provider verification, Departments, Operator accounts.
+  - Extracted existing operator approvals UI to `src/components/admin/operator-approvals.tsx` preserving behavior.
+  - Added `src/components/admin/provider-review.tsx`: verification queue with status filters, provider detail dialog showing professional info, license number, document links, and status history; approve, reject with required reason dialog, suspend and reactivate actions; `ConfirmDialog` + toasts; loading/empty/error states.
+  - Added `src/components/admin/department-manager.tsx`: department list with active/inactive filter, create/edit dialog, duplicate validation errors, activate/deactivate, delete with ConfirmDialog (server prevents deleting referenced departments), toasts and states.
+- **Navigation**:
+  - Updated `src/components/layout/site-header.tsx`: public and authenticated nav include Doctors/Clinics/Departments; mobile menu includes “Explore care” links.
+  - Updated `src/app/(protected)/dashboard/page.tsx` with directory/provider profile links and admin/operator copy.
+- **Commits (Phase 5)** — all pushed to `origin main`:
+  - `81d115a` — `feat: add catalog data layer and shared UI primitives`
+  - `5e22401` — `feat: add public doctor, clinic and department discovery pages`
+  - `1e39eb8` — `feat: drive homepage discovery sections from live catalog data`
+  - `803d204` — `feat: add operator provider profile workspace`
+  - `5e95304` — `feat: add admin provider verification and department management console`
+  - `4be42ad` — `feat: link catalog discovery and provider profile across navigation`
+  - (docs commit for this `PROGRESS.md` update)
+
+### Changed / created files (Phase 5)
+- `src/types/catalog.ts` (new)
+- `src/lib/public-api.ts`, `src/lib/catalog.ts`, `src/lib/format.ts` (new)
+- `src/components/ui/select.tsx`, `src/components/ui/textarea.tsx` (new)
+- `src/components/shared/select-field.tsx`, `src/components/shared/pagination.tsx` (new), `src/components/shared/status-badge.tsx` (updated)
+- `src/components/catalog/` (new): `catalog-directory.tsx`, `provider-filters.tsx`, `doctor-card.tsx`, `doctor-detail.tsx`, `clinic-card.tsx`, `clinic-detail.tsx`, `department-card.tsx`, `departments-browser.tsx`, `department-icon.tsx`, `verified-badge.tsx`
+- `src/components/home/home-discovery.tsx` (new)
+- `src/components/operator/provider-profile-manager.tsx` (new)
+- `src/components/admin/` (new): `admin-console.tsx`, `operator-approvals.tsx`, `provider-review.tsx`, `department-manager.tsx`
+- `src/app/doctors/page.tsx`, `src/app/doctors/[id]/page.tsx`, `src/app/clinics/page.tsx`, `src/app/clinics/[id]/page.tsx`, `src/app/departments/page.tsx` (new)
+- `src/app/(protected)/operator/profile/page.tsx` (new)
+- `src/app/page.tsx`, `src/app/(protected)/admin/page.tsx`, `src/app/(protected)/operator/page.tsx`, `src/app/(protected)/dashboard/page.tsx`, `src/components/layout/site-header.tsx` (updated)
+- `PROGRESS.md`
+
 ## Verification results
+
+### Phase 5
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes generated include `/`, `/login`, `/register`, `/dashboard`, `/operator`, `/operator/profile`, `/admin`, `/doctors`, `/doctors/[id]`, `/clinics`, `/clinics/[id]`, `/departments`.
+- HTTP route smoke checks returned `200`: `/`, `/doctors`, `/clinics`, `/departments`, `/doctors/nonexistent-id`, `/clinics/nonexistent-id`.
+- Headless Chrome (CDP) end-to-end UI smoke test against live client (3000) + server (5000) with temporary API-created fixtures: all UI checks passed, covering:
+  - homepage live featured specialists/active departments and removal of invented mock data;
+  - doctor directory listing, filters/sort/search URL sync, department query filter, fee ascending order, desktop and mobile no-horizontal-overflow;
+  - doctor detail credentials/fee/location/clinic, disabled booking CTA with later-phase note, hidden private license/documents, missing doctor not-found state;
+  - clinic directory/detail with associated doctor and departments, missing clinic not-found state;
+  - departments page seeded departments and real backend counts;
+  - unauthenticated `/operator/profile` redirect to `/login`;
+  - operator profile approved status/history, locked provider type, clinic affiliation, image upload fallback note, save persisting non-sensitive edit without resetting approval; fresh operator create -> pending; rejected operator sees reason and resubmits -> pending;
+  - admin tabs, provider review dialog with license/document links, reject with reason persisting, department create/deactivate/activate/delete via UI, operator accounts tab preserved.
+- Smoke test cleanup removed only the temporary test users/providers/sessions/accounts/departments; remaining DB state: 3 pre-existing users, 0 providers, 6 seeded departments.
+- Client `.env` still contains only `NEXT_PUBLIC_API_URL`; dev servers on ports 3000/5000 left running.
 
 ### Phase 4
 - `npm run lint` — passed (0 errors, 0 warnings) after each milestone.
@@ -134,20 +200,23 @@ Repository state: CareSync client now has a custom brand design system, branded 
 
 ## Pending tasks
 
-- Await approval for Phase 5 (business feature modules) — doctor search/catalog, departments/clinics, slots, appointments, prescriptions, payments, reviews, analytics, AI assistant. Do not start automatically.
+- Await approval for Phase 6 — booking/schedules/slots, double-booking prevention, payments/Stripe, prescriptions, patient appointment history, AI assistant, analytics/earnings. Do not start automatically.
 - Configure real Google OAuth credentials on the server and test the browser Google consent/callback flow end-to-end; register callback URL `http://localhost:5000/api/auth/callback/google` in Google Cloud Console for local dev.
-- Motion/Framer Motion is still not installed; Phase 4 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
+- Configure `IMGBB_API_KEY` on the server to enable profile image uploads from the operator/admin UI (currently UI gracefully falls back to image URL input).
+- Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
 - Add automated tests (no test framework configured yet) and production deployment config for Vercel (`NEXT_PUBLIC_API_URL` pointing to Render API URL).
 
 ## Known issues
 
 - Google login/signup buttons are disabled locally because the server reports Google OAuth is not configured (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` unset); full Google round-trip needs real credentials.
+- ImgBB uploads are disabled locally until `IMGBB_API_KEY` is set on the server; the operator profile form shows a fallback note and accepts an image URL instead.
+- Public doctor/clinic pages depend on the Express API at `NEXT_PUBLIC_API_URL`; if the API is down they show error states with retry.
 - Protected pages are guarded client-side for UX; Express JWT/RBAC checks remain the security boundary. Do not rely on the Next.js layout guard alone for authorization.
 - Access tokens are short-lived (15 minutes) and cached in memory; on page reload the client re-fetches `/api/auth/token` using the HttpOnly session cookie. If the session is signed out or expired, the token endpoint returns `401` and the user is redirected by the protected layout.
 - Profile image URL is validated as an `http(s)` URL on the client and stored as Better Auth `image`; remote hosts are not proxied or uploaded. Broken external image URLs fall back to initials in avatars.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
-- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks.
+- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests).
 
 ## Important architectural decisions
 
@@ -162,6 +231,11 @@ Repository state: CareSync client now has a custom brand design system, branded 
 - Signup sends only `accountType` (`patient` | `doctor`) plus optional `image` profile URL; never sends `role`/`approvalStatus`. Server assigns `user`/`operator` and pending approval.
 - Base UI `Button` used with `render={<Link />}` must pass `nativeButton={false}` to avoid runtime warnings.
 - No native `alert()`/`confirm()`/`prompt()`: use Sonner toasts and `ConfirmDialog`/`Dialog`.
+- Phase 5 catalog data layer: public unauthenticated reads use `src/lib/public-api.ts` (`NEXT_PUBLIC_API_URL` + `/api/v1/*`), protected operator/admin calls use `apiFetch` (Bearer JWT). Catalog types live in `src/types/catalog.ts`, wrappers in `src/lib/catalog.ts`.
+- Doctor/clinic filters, sort and pagination are URL-driven (`?q=&department=&location=&minFee=&maxFee=&sort=&page=&pageSize=`) and server-side; department cards link to `/doctors?department=<slug>`. Never invent ratings, counts, or testimonials in UI; show real backend data or honest empty/loading/error states.
+- Provider ownership/verification is server-enforced: operators edit only their own profile and never send owner/status fields; only admins approve/reject/suspend/reactivate via `/api/v1/admin/providers/*`. Public listings only show approved + active providers.
+- Booking is intentionally not implemented in Phase 5: doctor detail CTA is disabled and marked as coming in a later phase.
+- React lint rule `react-hooks/set-state-in-effect` is enabled; avoid synchronous setState in effect bodies (derive loading from loaded request keys, guard render-time sync, update state in async callbacks).
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
 - Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success.
 - AI calls go through backend only; API keys never exposed to client.
@@ -170,17 +244,17 @@ Repository state: CareSync client now has a custom brand design system, branded 
 
 ## Next recommended task
 
-Wait for approval to begin Phase 5. On approval, implement client-side business features against the established API contract using `apiFetch` (Bearer JWT), starting with doctor/department/clinic discovery and appointment booking UI once the corresponding backend modules are approved and implemented. Do not add Phase 5 features before approval.
+Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
 
 ## Development notes for another AI coding agent
 
 - Work only inside `care-sync-client`; the server lives in `../care-sync-server`.
 - Read `AGENTS.md` first; preserve its Next.js auto-managed blocks.
 - Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npx tsc --noEmit` (no tests or lint:fix).
-- Check `git status` before editing; there may be uncommitted user changes. No commits unless explicitly asked.
+- Check `git status` before editing; there may be uncommitted user changes. For each meaningful milestone: verify, review `git status`/staged diff, conventional commit, push to `origin main`, and confirm push status; never force-push.
 - Never expose `.env` contents or secrets.
 - Do not re-add Next.js auth routes or server-side Better Auth config; authentication belongs to the Express server.
 - Use `apiFetch` from `src/lib/api.ts` for protected API calls; do not store tokens in localStorage.
 - Follow the modular backend API contract; avoid client-side direct MongoDB access.
 - Update this file as phases complete; do not overwrite history blindly.
-- Keep commits milestone-based with conventional messages; never commit `.env`, secrets, or unrelated changes; inspect `git status`/staged diff before committing; do not push unless explicitly instructed.
+- Keep commits milestone-based with conventional messages; never commit `.env`, secrets, or unrelated changes; inspect `git status`/staged diff before committing; push each milestone to `origin main` and verify the push.
