@@ -3,14 +3,16 @@
 import { AuthCard, AuthDivider, AuthShell } from "@/components/auth/auth-shell"
 import { GoogleIcon } from "@/components/auth/google-icon"
 import { ApprovalStatusBadge, RoleBadge } from "@/components/shared/status-badge"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { Spinner } from "@/components/shared/loading-state"
 import { PasswordField } from "@/components/shared/password-field"
 import { TextField } from "@/components/shared/text-field"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { clearAccessToken, fetchAuthProviders } from "@/lib/api"
+import { ApiClientError, clearAccessToken, fetchAuthProviders } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
+import { readFileAsDataUrl, uploadImageFile } from "@/lib/image-upload"
 import type { AccountType } from "@/types/auth"
 import { cn } from "cn"
 import {
@@ -19,11 +21,9 @@ import {
   CheckCircle2,
   Circle,
   Clock3,
-  ImageIcon,
   Info,
   Mail,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   UserRound,
 } from "lucide-react"
@@ -57,7 +57,6 @@ interface FieldErrors {
   name?: string
   email?: string
   password?: string
-  imageUrl?: string
 }
 
 interface RegisteredAccount {
@@ -83,20 +82,14 @@ function getPasswordStrength(password: string) {
   return { score, label: labels[score] }
 }
 
-function isValidImageUrl(value: string) {
-  try {
-    const url = new URL(value)
-    return url.protocol === "http:" || url.protocol === "https:"
-  } catch {
-    return false
-  }
-}
-
 export function RegisterForm() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [imageUrl, setImageUrl] = useState("")
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [imageUploading, setImageUploading] = useState(false)
+  const [registeredImageError, setRegisteredImageError] = useState<string | null>(null)
   const [accountType, setAccountType] = useState<AccountType>("patient")
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
@@ -133,11 +126,36 @@ export function RegisterForm() {
     } else if (password.length < 8) {
       nextErrors.password = "Password must be at least 8 characters long."
     }
-    if (imageUrl.trim() && !isValidImageUrl(imageUrl.trim())) {
-      nextErrors.imageUrl = "Enter a valid image URL starting with http:// or https://."
-    }
     setFieldErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
+  }
+
+  const handleImageSelect = async (file: File) => {
+    try {
+      const preview = await readFileAsDataUrl(file)
+      setImageFile(file)
+      setImagePreview(preview)
+      setRegisteredImageError(null)
+    } catch {
+      toast.error("Could not read the selected image", {
+        description: "Choose another image file and try again.",
+      })
+    }
+  }
+
+  const handleImageRemove = () => {
+    setImageFile(null)
+    setImagePreview(null)
+    setRegisteredImageError(null)
+  }
+
+  const uploadAndSaveUserImage = async (file: File): Promise<string> => {
+    const result = await uploadImageFile(file)
+    const { error: updateError } = await authClient.updateUser({ image: result.url })
+    if (updateError) {
+      throw new Error(updateError.message ?? "Unable to save your profile photo.")
+    }
+    return result.url
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -147,13 +165,11 @@ export function RegisterForm() {
 
     setSubmitting(true)
     try {
-      const trimmedImage = imageUrl.trim()
       const { error: authError } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
         accountType,
-        ...(trimmedImage ? { image: trimmedImage } : {}),
       })
 
       if (authError) {
@@ -165,10 +181,33 @@ export function RegisterForm() {
       }
 
       clearAccessToken()
+
+      let uploadedImageUrl = ""
+      if (imageFile) {
+        setImageUploading(true)
+        try {
+          uploadedImageUrl = await uploadAndSaveUserImage(imageFile)
+          setRegisteredImageError(null)
+        } catch (err) {
+          const message =
+            err instanceof ApiClientError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "Please try again."
+          setRegisteredImageError(message)
+          toast.error("Account created, but photo upload failed", {
+            description: message,
+          })
+        } finally {
+          setImageUploading(false)
+        }
+      }
+
       setRegistered({
         name: name.trim(),
         email: email.trim(),
-        imageUrl: trimmedImage,
+        imageUrl: uploadedImageUrl,
         accountType,
       })
       toast.success(
@@ -182,6 +221,28 @@ export function RegisterForm() {
       toast.error("Connection problem", { description: message })
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleRetryImageUpload = async () => {
+    if (!imageFile || !registered) return
+    setImageUploading(true)
+    setRegisteredImageError(null)
+    try {
+      const url = await uploadAndSaveUserImage(imageFile)
+      setRegistered((current) => (current ? { ...current, imageUrl: url } : current))
+      toast.success("Profile photo uploaded")
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Please try again."
+      setRegisteredImageError(message)
+      toast.error("Could not upload photo", { description: message })
+    } finally {
+      setImageUploading(false)
     }
   }
 
@@ -290,6 +351,32 @@ export function RegisterForm() {
               </div>
             </div>
           </div>
+
+          {registeredImageError ? (
+            <Alert variant="destructive" className="mt-4">
+              <AlertCircle />
+              <AlertDescription className="space-y-2.5">
+                <p>
+                  Your account is ready, but the profile photo could not be uploaded:{" "}
+                  {registeredImageError}
+                </p>
+                {imageFile ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleRetryImageUpload()}
+                    disabled={imageUploading}
+                  >
+                    {imageUploading ? (
+                      <Spinner className="size-3.5 [&>span:first-child]:border-current/25 [&>span:last-child]:border-t-current" />
+                    ) : null}
+                    {imageUploading ? "Uploading..." : "Retry photo upload"}
+                  </Button>
+                ) : null}
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {isDoctor ? (
             <ol className="mt-5 space-y-3">
@@ -552,43 +639,21 @@ export function RegisterForm() {
               ) : null}
             </div>
 
-            <div className="space-y-2.5">
-              <TextField
-                id="register-image"
-                label="Profile image URL (optional)"
-                type="url"
-                inputMode="url"
-                autoComplete="photo"
-                placeholder="https://example.com/your-photo.jpg"
-                icon={ImageIcon}
-                value={imageUrl}
-                error={fieldErrors.imageUrl}
-                hint="Paste a public https:// image link to personalize your avatar."
-                onChange={(event) => {
-                  setImageUrl(event.target.value)
-                  if (fieldErrors.imageUrl) {
-                    setFieldErrors((previous) => ({ ...previous, imageUrl: undefined }))
-                  }
-                }}
-              />
-              {imageUrl.trim() && isValidImageUrl(imageUrl.trim()) ? (
-                <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
-                  <Avatar className="size-9">
-                    <AvatarImage key={imageUrl} src={imageUrl.trim()} alt="Profile preview" />
-                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white">
-                      {getInitials(name || "Care Sync")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-foreground">Profile preview</p>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {name.trim() || "Your name"}
-                    </p>
-                  </div>
-                  <Sparkles className="ml-auto size-4 shrink-0 text-primary" />
-                </div>
-              ) : null}
-            </div>
+            <ImageUploadField
+              id="register-image"
+              label="Profile photo (optional)"
+              value={imagePreview}
+              fallback={getInitials(name || "Care Sync")}
+              onSelectFile={handleImageSelect}
+              onRemove={imageFile ? handleImageRemove : undefined}
+              disabled={submitting}
+              uploading={imageUploading}
+              previewAlt="Profile preview"
+              uploadLabel="Upload photo"
+              replaceLabel="Change photo"
+              removeLabel="Remove photo"
+              hint="Upload a PNG, JPG, WebP or GIF up to 5 MB from your device to personalize your avatar. Only public profile photos belong here — never upload IDs or medical documents."
+            />
           </div>
 
           {error ? (
@@ -602,7 +667,11 @@ export function RegisterForm() {
             {submitting ? (
               <>
                 <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
-                {accountType === "doctor" ? "Submitting application..." : "Creating account..."}
+                {imageUploading
+                  ? "Uploading your photo..."
+                  : accountType === "doctor"
+                    ? "Submitting application..."
+                    : "Creating account..."}
               </>
             ) : (
               <>

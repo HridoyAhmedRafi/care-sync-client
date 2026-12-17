@@ -2,11 +2,11 @@
 
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { ErrorState } from "@/components/shared/error-state"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { Spinner } from "@/components/shared/loading-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { SelectField } from "@/components/shared/select-field"
 import { VerificationStatusBadge } from "@/components/shared/status-badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -25,11 +25,10 @@ import {
   fetchClinics,
   fetchDepartments,
   fetchOwnProviderProfile,
-  fetchUploadStatus,
   submitProviderProfile,
   updateProviderProfile,
-  uploadProfileImage,
 } from "@/lib/catalog"
+import { uploadImageFile } from "@/lib/image-upload"
 import {
   VERIFICATION_STATUS_LABELS,
   formatDate,
@@ -61,13 +60,12 @@ import {
   Send,
   ShieldCheck,
   Stethoscope,
-  Upload,
   Video,
   Wallet,
   XCircle,
 } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
 interface ProviderFormState {
@@ -145,18 +143,6 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === "string") resolve(reader.result)
-      else reject(new Error("Unable to read the selected file."))
-    }
-    reader.onerror = () => reject(new Error("Unable to read the selected file."))
-    reader.readAsDataURL(file)
-  })
-}
-
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
@@ -184,8 +170,10 @@ function validateForm(
   if (form.bio.trim().length < 20) {
     errors.bio = "Write a bio of at least 20 characters."
   }
-  if (form.image.trim().length > 0 && !isHttpUrl(form.image.trim())) {
-    errors.image = "Image URL must start with http:// or https://."
+  if (!form.image.trim()) {
+    errors.image = "Upload a profile image before saving."
+  } else if (!isHttpUrl(form.image.trim())) {
+    errors.image = "Upload a valid profile image before saving."
   }
   if (form.departmentIds.length === 0) {
     errors.departmentIds = "Select at least one department."
@@ -370,7 +358,6 @@ export function OperatorProfileManager() {
   const [profile, setProfile] = useState<ProviderProfile | null>(null)
   const [departments, setDepartments] = useState<Department[]>([])
   const [clinics, setClinics] = useState<PublicProvider[]>([])
-  const [uploadConfigured, setUploadConfigured] = useState(false)
   const [loadedKey, setLoadedKey] = useState<number | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadErrorStatus, setLoadErrorStatus] = useState<number | null>(null)
@@ -384,7 +371,7 @@ export function OperatorProfileManager() {
   const [saving, setSaving] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -394,17 +381,16 @@ export function OperatorProfileManager() {
       fetchClinics({ pageSize: 24 })
         .then((data) => data.clinics)
         .catch(() => [] as PublicProvider[]),
-      fetchUploadStatus().catch(() => false),
     ])
-      .then(([profileData, departmentList, clinicList, uploadOk]) => {
+      .then(([profileData, departmentList, clinicList]) => {
         if (!active) return
         setProfile(profileData)
         setDepartments(departmentList)
         setClinics(clinicList)
-        setUploadConfigured(uploadOk)
         setForm(profileData ? profileToForm(profileData) : DEFAULT_FORM)
         setErrors({})
         setFormError(null)
+        setImageUploadError(null)
         setLoadError(null)
         setLoadErrorStatus(null)
         setLoadedKey(reloadKey)
@@ -502,56 +488,38 @@ export function OperatorProfileManager() {
     })
   }
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ""
-    if (!file) return
-
-    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"]
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Unsupported image type", {
-        description: "Upload a PNG, JPG, WebP or GIF image.",
-      })
-      return
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image is too large", {
-        description: "Profile images must be 5 MB or smaller.",
-      })
-      return
-    }
-    if (!uploadConfigured) {
-      toast.info("Image uploads are not configured", {
-        description:
-          "Paste a direct https:// image URL instead. Profile uploads activate when the server has an ImgBB key.",
-      })
-      return
-    }
-
+  const handleImageSelect = async (file: File) => {
     setUploading(true)
+    setImageUploadError(null)
+    setErrors((current) => {
+      if (!current.image) return current
+      const next = { ...current }
+      delete next.image
+      return next
+    })
     try {
-      const dataUrl = await readFileAsDataUrl(file)
-      const safeName =
-        file.name
-          .replace(/\.[^.]+$/, "")
-          .replace(/[^A-Za-z0-9 _-]/g, "")
-          .trim()
-          .slice(0, 40) || "profile"
-      const result = await uploadProfileImage(dataUrl, safeName)
+      const result = await uploadImageFile(file)
       updateForm("image", result.url)
       toast.success("Image uploaded", {
-        description: "The image URL was added. Save your profile to apply it.",
+        description: "Save your profile to apply the new profile image.",
       })
     } catch (err) {
-      toast.error("Could not upload image", {
-        description:
-          err instanceof ApiClientError
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
             ? err.message
-            : "Please check your connection and try again.",
-      })
+            : "Please check your connection and try again."
+      setImageUploadError(message)
+      toast.error("Could not upload image", { description: message })
     } finally {
       setUploading(false)
     }
+  }
+
+  const handleImageRemove = () => {
+    updateForm("image", "")
+    setImageUploadError(null)
   }
 
   const buildPayload = () => {
@@ -641,6 +609,13 @@ export function OperatorProfileManager() {
   }
 
   const handleResubmit = async () => {
+    if (!profile?.image) {
+      const message = "Upload a profile image before resubmitting your profile."
+      setFormError(message)
+      setErrors((current) => ({ ...current, image: message }))
+      toast.error("Profile image required", { description: message })
+      return
+    }
     setSubmitting(true)
     setFormError(null)
     try {
@@ -806,85 +781,30 @@ export function OperatorProfileManager() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="provider-image">Profile image URL</Label>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                  <Avatar
-                    className={cn(
-                      "size-16 shrink-0 text-base",
-                      form.providerType === "clinic" && "rounded-2xl after:rounded-2xl"
-                    )}
-                  >
-                    {form.image.trim() && isHttpUrl(form.image.trim()) ? (
-                      <AvatarImage src={form.image.trim()} alt={form.name || "Profile"} />
-                    ) : null}
-                    <AvatarFallback
-                      className={cn(
-                        "bg-gradient-to-br from-brand-teal to-primary-strong font-bold text-white",
-                        form.providerType === "clinic" && "rounded-2xl"
-                      )}
-                    >
-                      {form.providerType === "clinic" ? (
-                        <Building2 className="size-5.5" />
-                      ) : (
-                        getInitials(form.name)
-                      )}
-                    </AvatarFallback>
-                  </Avatar>
-
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Input
-                      id="provider-image"
-                      value={form.image}
-                      onChange={(event) => updateForm("image", event.target.value)}
-                      placeholder="https://example.com/profile-photo.jpg"
-                      disabled={saving || uploading}
-                      aria-invalid={errors.image ? true : undefined}
-                      aria-describedby={errors.image ? "provider-image-error" : undefined}
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="hidden"
-                        onChange={(event) => void handleFileChange(event)}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={saving || uploading}
-                      >
-                        {uploading ? (
-                          <Spinner className="size-3.5 [&>span:first-child]:border-current/25 [&>span:last-child]:border-t-current" />
-                        ) : (
-                          <Upload />
-                        )}
-                        {uploading ? "Uploading..." : "Upload image"}
-                      </Button>
-                      {form.image.trim() ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => updateForm("image", "")}
-                          disabled={saving || uploading}
-                        >
-                          Remove image
-                        </Button>
-                      ) : null}
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {uploadConfigured
-                        ? "Upload a PNG, JPG, WebP or GIF up to 5 MB, or paste a public image URL. Only public profile photos belong here — never upload licenses or medical documents."
-                        : "Image uploads are currently disabled on this server, so paste a public https:// image URL. Never use image hosts for licenses or medical documents."}
-                    </p>
-                    <FieldError id="provider-image" message={errors.image} />
-                  </div>
-                </div>
-              </div>
+              <ImageUploadField
+                id="provider-image"
+                label="Profile image"
+                required
+                value={form.image.trim() || null}
+                fallback={
+                  form.providerType === "clinic" ? (
+                    <Building2 className="size-5.5" />
+                  ) : (
+                    getInitials(form.name)
+                  )
+                }
+                onSelectFile={handleImageSelect}
+                onRemove={form.image.trim() ? handleImageRemove : undefined}
+                disabled={saving}
+                uploading={uploading}
+                error={imageUploadError ?? errors.image}
+                previewAlt={form.name || "Profile"}
+                shape={form.providerType === "clinic" ? "rounded" : "circle"}
+                uploadLabel="Upload image"
+                replaceLabel="Replace image"
+                removeLabel="Remove image"
+                hint="Upload a PNG, JPG, WebP or GIF up to 5 MB from your device. Only public profile photos belong here — never upload licenses or medical documents."
+              />
 
               <div className="space-y-1.5">
                 <Label htmlFor="provider-bio">Professional bio *</Label>
@@ -1377,7 +1297,7 @@ export function OperatorProfileManager() {
                 {
                   icon: ImagePlus,
                   title: "Public profile image",
-                  text: "A clear profile photo or clinic image loaded from a public URL.",
+                  text: "A clear profile photo or clinic image uploaded from your device.",
                 },
                 {
                   icon: FileText,

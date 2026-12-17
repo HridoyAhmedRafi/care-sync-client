@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 5 — Catalog & Discovery (complete) + Dashboard Layout & ImgBB Configuration improvements (complete; awaiting approval before Phase 6).
+Phase 5 - Catalog & Discovery (complete) + Dashboard Layout & ImgBB Configuration + Global Image Upload System improvements (complete; awaiting approval before Phase 6).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, and a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Booking, payments, and AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, and a global file-based image upload system (signup photo, dashboard profile photo, provider profile image). All user-facing manual image URL inputs and URL fallbacks have been removed; images are uploaded through the authenticated server ImgBB endpoint and the returned URL is stored internally in the database. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Booking, payments, and AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -194,7 +194,53 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/app/globals.css`
 - `PROGRESS.md`
 
+### Global Image Upload System
+- **Audit result**: only two user-facing manual image URL inputs existed — the registration form (`Profile image URL (optional)`) and the operator provider profile form (`Profile image URL` with URL fallback). No other image URL inputs/placeholders/fallbacks were found; verification-document links remain plain private document URLs (non-image fields, intentionally unchanged) and public catalog/admin views are display-only.
+- **Shared upload utilities**:
+  - Added `src/lib/image-upload.ts`: shared client validation matching backend rules (`image/png`, `image/jpeg`, `image/webp`, `image/gif`, max 5 MB, non-empty), data-URL reading for local previews, safe filename sanitization, and `uploadImageFile()` calling the existing `POST /api/v1/uploads/image` endpoint through `apiFetch` (no new upload endpoint/system).
+  - Added `src/components/shared/image-upload-field.tsx`: reusable upload-only image field with avatar preview (before upload via local data URL and after upload via returned URL), hidden file input, upload/replace/remove actions, uploading spinner state, inline error state, and no URL input or fallback.
+- **Registration form (Patient and Doctor/Clinic signup)** (`src/components/auth/register-form.tsx`):
+  - Replaced the optional `Profile image URL` text input with the shared file uploader (`#register-image-file`); local preview appears immediately after choosing a file.
+  - Account creation submits only `name`, `email`, `password`, `accountType` (no `image` URL). After signup succeeds, the selected file is uploaded through the authenticated ImgBB endpoint and saved to the Better Auth user `image` field via `authClient.updateUser({ image })`.
+  - Image remains optional: if the post-signup upload fails, the account is still created and the success screen shows the error with a `Retry photo upload` action. Submit button shows uploading state while the photo uploads.
+- **Dashboard profile photo** (`src/app/(protected)/dashboard/page.tsx`):
+  - Added an upload/replace/remove profile photo control to the account details card for all authenticated users, using the same ImgBB endpoint and `authClient.updateUser({ image })`; updates the displayed profile state and persists to the user document.
+- **Operator provider profile image** (`src/components/operator/provider-profile-manager.tsx`):
+  - Removed the manual `Profile image URL` input and the unconfigured-server URL fallback; replaced with the shared uploader (`#provider-image-file`) with upload/replace/remove, preview, uploading and error states, and clinic rounded shape support.
+  - Provider profile image is now mandatory: client validation blocks saving/submitting without an uploaded image, and rejected-profile resubmit is blocked until an image exists. Upload checklist copy updated to reference device uploads.
+  - Removed unused `fetchUploadStatus`/`uploadConfigured`/file-handler code from the profile manager; shared upload errors now show inline and clear stale validation errors on a new upload attempt.
+- **Server enforcement** (`care-sync-server`):
+  - Reused existing `src/lib/imgbb.ts` and `src/modules/upload/*` endpoint/service unchanged in structure (credentials remain server-side only).
+  - `createProviderSchema` now requires a valid `image` URL (the URL returned by ImgBB upload) on provider creation; `submitOwnProviderProfile` rejects submission when the profile has no image.
+  - Updated the unconfigured-upload error message in `src/lib/imgbb.ts` to remove the old "Provide a profile image URL instead" fallback instruction.
+
+### Changed / created files (Global Image Upload System)
+- `src/lib/image-upload.ts` (new)
+- `src/components/shared/image-upload-field.tsx` (new)
+- `src/components/auth/register-form.tsx`
+- `src/app/(protected)/dashboard/page.tsx`
+- `src/components/operator/provider-profile-manager.tsx`
+- `PROGRESS.md`
+- Server: `src/lib/imgbb.ts`, `src/modules/provider/provider.validation.ts`, `src/modules/provider/provider.service.ts`, `PROGRESS.md`
+
 ## Verification results
+
+### Global Image Upload System
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes unchanged.
+- Server `npm run typecheck` — passed; `npm run build` — passed.
+- Headless Chrome (CDP) + live API end-to-end test (`image-upload-test.mjs`) — **36/36 checks passed**, covering:
+  - ImgBB configuration: `.env.example` documents `IMGBB_API_KEY`, local server key non-empty (value never printed).
+  - Upload security/validation: unauthenticated `POST /api/v1/uploads/image` returns `401`; unsupported image payload returns `400`.
+  - Real ImgBB uploads succeed (`201`, https URLs, distinct URLs for different images) and uploaded URL persists to user `image` via `POST /api/auth/update-user` and `/api/v1/auth/me`.
+  - Server provider enforcement: create without image rejected (`400`); create with uploaded image succeeds; PATCH replaces image in DB; clearing image then `POST /operator/profile/submit` rejected (`400` with image message).
+  - Registration form: file input present, no manual image URL input/placeholder/fallback text; local preview shown before upload; patient signup with photo uploads and persists real ImgBB URL; Doctor/Clinic signup with photo uploads and persists real ImgBB URL with `operator` role and `pending` approval.
+  - Dashboard: account card has avatar uploader and no URL input; upload replaces existing photo and updates preview; second upload replaces again; remove photo clears DB `image`.
+  - Provider profile UI: file input present, no manual image URL input/placeholder; missing required image blocks save and no provider record is created; unsupported file type shows clear error; simulated failed upload shows error state with no URL fallback; successful upload shows preview and creates provider with ImgBB URL; replacing via upload updates DB image.
+  - Public site still loads after changes.
+- Test cleanup removed only the 3 temporary test users and their providers/sessions/accounts; existing user records (3 pre-existing accounts plus the user-added clinic account/provider) and seeded departments were left untouched.
+- No Git commits or pushes performed; client `.env` unchanged (only `NEXT_PUBLIC_API_URL`), no secrets printed/committed.
 
 ### Dashboard Layout & ImgBB Configuration
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -251,18 +297,18 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 - Await approval for Phase 6 — booking/schedules/slots, double-booking prevention, payments/Stripe, prescriptions, patient appointment history, AI assistant, analytics/earnings. Do not start automatically.
 - Configure real Google OAuth credentials on the server and test the browser Google consent/callback flow end-to-end; register callback URL `http://localhost:5000/api/auth/callback/google` in Google Cloud Console for local dev.
-- Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. The external ImgBB upload request itself was not exercised during layout verification.
+- Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
 - Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
 - Add automated tests (no test framework configured yet) and production deployment config for Vercel (`NEXT_PUBLIC_API_URL` pointing to Render API URL).
 
 ## Known issues
 
 - Google login/signup buttons are disabled locally because the server reports Google OAuth is not configured (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` unset); full Google round-trip needs real credentials.
-- ImgBB uploads are configured locally (server `.env` has a non-empty `IMGBB_API_KEY`; `GET /api/v1/uploads/status` reports `configured: true` after restart). If the key is removed or the server is not restarted after changing `.env`, uploads report unconfigured and the operator profile form falls back to an image URL input.
+- ImgBB uploads are configured locally (server `.env` has a non-empty `IMGBB_API_KEY`; `GET /api/v1/uploads/status` reports `configured: true` after restart). If the key is removed or the server is not restarted after changing `.env`, uploads return `503` with an unavailable message; image forms show the upload error inline and there is no manual URL fallback. Optional signup photo failures leave the account created and offer a retry on the success screen.
 - Public doctor/clinic pages depend on the Express API at `NEXT_PUBLIC_API_URL`; if the API is down they show error states with retry.
 - Protected pages are guarded client-side for UX; Express JWT/RBAC checks remain the security boundary. Do not rely on the Next.js layout guard alone for authorization.
 - Access tokens are short-lived (15 minutes) and cached in memory; on page reload the client re-fetches `/api/auth/token` using the HttpOnly session cookie. If the session is signed out or expired, the token endpoint returns `401` and the user is redirected by the protected layout.
-- Profile image URL is validated as an `http(s)` URL on the client and stored as Better Auth `image`; remote hosts are not proxied or uploaded. Broken external image URLs fall back to initials in avatars.
+- Profile and signup images are selected as files only and uploaded through the authenticated server ImgBB endpoint; the returned URL is stored internally in Better Auth user `image` / provider `image`. No user-facing manual image URL inputs remain; provider profile image is required before saving/submitting.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
 - No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests).
@@ -277,12 +323,12 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Registration exposes only Patient and Doctor/Clinic options; the server assigns `user` or `operator` (pending approval) and rejects public admin signup.
 - Role-aware navigation/pages: `/dashboard` for all authenticated users, `/operator` for operators, `/admin` for admins.
 - Phase 4 brand system: teal/ink/mint/coral OKLCH palette, warm mint-ivory background, Plus Jakarta Sans + Instrument Serif + JetBrains Mono, radius `0.875rem`, custom shadows/animations/utilities in `src/app/globals.css`; custom brand/shared components live in `src/components/brand/` and `src/components/shared/`, shadcn primitives stay in `src/components/ui/`.
-- Signup sends only `accountType` (`patient` | `doctor`) plus optional `image` profile URL; never sends `role`/`approvalStatus`. Server assigns `user`/`operator` and pending approval.
+- Signup sends only `name`, `email`, `password` and `accountType` (`patient` | `doctor`); never sends `role`/`approvalStatus`/image URL. After account creation, an optional selected photo is uploaded through the authenticated ImgBB endpoint and saved with `authClient.updateUser({ image })`; server assigns `user`/`operator` and pending approval.
 - Base UI `Button` used with `render={<Link />}` must pass `nativeButton={false}` to avoid runtime warnings.
 - No native `alert()`/`confirm()`/`prompt()`: use Sonner toasts and `ConfirmDialog`/`Dialog`.
 - Phase 5 catalog data layer: public unauthenticated reads use `src/lib/public-api.ts` (`NEXT_PUBLIC_API_URL` + `/api/v1/*`), protected operator/admin calls use `apiFetch` (Bearer JWT). Catalog types live in `src/types/catalog.ts`, wrappers in `src/lib/catalog.ts`.
 - Dashboard layout: `(site)` route group owns public pages/chrome, `(auth)` keeps public chrome around auth forms, and `(protected)` renders `DashboardShell` (role-specific sidebar, sticky topbar with page title/account menu, responsive drawer) after the existing session guard. Sidebar navigation reuses existing routes only; admin tab state is URL-synced via `?tab=`. Do not create placeholder dashboard pages for missing routes (e.g., patient appointments).
-- ImgBB uploads are server-side only via `IMGBB_API_KEY` (never exposed in client env); the client checks `GET /api/v1/uploads/status` and keeps the URL-input fallback when unconfigured.
+- ImgBB uploads are server-side only via `IMGBB_API_KEY` (never exposed in client env); `src/lib/image-upload.ts` + `ImageUploadField` handle file validation, preview, upload/replace/remove states for signup, dashboard avatar and provider profile. No manual image URL inputs or URL fallbacks are allowed in user-facing forms; the ImgBB URL is stored internally only.
 - Doctor/clinic filters, sort and pagination are URL-driven (`?q=&department=&location=&minFee=&maxFee=&sort=&page=&pageSize=`) and server-side; department cards link to `/doctors?department=<slug>`. Never invent ratings, counts, or testimonials in UI; show real backend data or honest empty/loading/error states.
 - Provider ownership/verification is server-enforced: operators edit only their own profile and never send owner/status fields; only admins approve/reject/suspend/reactivate via `/api/v1/admin/providers/*`. Public listings only show approved + active providers.
 - Booking is intentionally not implemented in Phase 5: doctor detail CTA is disabled and marked as coming in a later phase.
@@ -295,7 +341,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Dashboard layout & ImgBB configuration improvements are complete and left uncommitted for manual Git handling per instruction. Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
+The dashboard layout, ImgBB configuration and global file-based image upload system are complete and left uncommitted for manual Git handling per instruction. Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
 
 ## Development notes for another AI coding agent
 

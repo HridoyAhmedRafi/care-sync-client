@@ -1,6 +1,7 @@
 "use client"
 
 import { PageHeader } from "@/components/shared/page-header"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { ApprovalStatusBadge, RoleBadge } from "@/components/shared/status-badge"
 import { ErrorState } from "@/components/shared/error-state"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -15,6 +16,8 @@ import {
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiClientError, apiFetch } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
+import { uploadImageFile } from "@/lib/image-upload"
 import type { UserProfile } from "@/types/auth"
 import {
   ArrowRight,
@@ -30,6 +33,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2)
@@ -69,6 +73,8 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const [avatarError, setAvatarError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -122,6 +128,56 @@ export default function DashboardPage() {
   const isOperator = profile.role === "operator"
   const isAdmin = profile.role === "admin"
   const isPatient = profile.role === "user"
+
+  const persistUserImage = async (image: string | null) => {
+    const { error: updateError } = await authClient.updateUser({ image })
+    if (updateError) {
+      throw new Error(updateError.message ?? "Unable to update your profile photo.")
+    }
+  }
+
+  const handleAvatarSelect = async (file: File) => {
+    setAvatarUploading(true)
+    setAvatarError(null)
+    try {
+      const result = await uploadImageFile(file)
+      await persistUserImage(result.url)
+      setProfile((current) => (current ? { ...current, image: result.url } : current))
+      toast.success("Profile photo updated")
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Please check your connection and try again."
+      setAvatarError(message)
+      toast.error("Could not upload photo", { description: message })
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
+  const handleAvatarRemove = async () => {
+    setAvatarUploading(true)
+    setAvatarError(null)
+    try {
+      await persistUserImage(null)
+      setProfile((current) => (current ? { ...current, image: null } : current))
+      toast.success("Profile photo removed")
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Please check your connection and try again."
+      setAvatarError(message)
+      toast.error("Could not remove photo", { description: message })
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
 
   return (
     <div className="space-y-7">
@@ -223,6 +279,24 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            <ImageUploadField
+              id="account-image"
+              label="Profile photo"
+              value={profile.image}
+              fallback={getInitials(profile.name)}
+              onSelectFile={handleAvatarSelect}
+              onRemove={profile.image ? () => void handleAvatarRemove() : undefined}
+              disabled={avatarUploading}
+              uploading={avatarUploading}
+              error={avatarError}
+              previewAlt={profile.name}
+              size="sm"
+              uploadLabel="Upload photo"
+              replaceLabel="Replace photo"
+              removeLabel="Remove photo"
+              hint="PNG, JPG, WebP or GIF up to 5 MB."
+              className="rounded-xl border border-border/60 bg-muted/30 px-3.5 py-3"
+            />
             <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/30 px-3.5 py-3">
               <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                 <UserRound className="size-4 text-primary" />
