@@ -24,8 +24,6 @@ import {
   LogIn,
   LogOut,
   Menu,
-  ShieldCheck,
-  Stethoscope,
   X,
 } from "lucide-react"
 import Link from "next/link"
@@ -67,13 +65,6 @@ export function SiteHeader() {
 
   const user = session?.user as SessionUser | undefined
   const role: Role = user?.role ?? "user"
-  const isAuthenticated = Boolean(user)
-
-  const appLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: true },
-    { href: "/operator", label: "Operator", icon: Stethoscope, show: role === "operator" },
-    { href: "/admin", label: "Admin", icon: ShieldCheck, show: role === "admin" },
-  ].filter((link) => link.show)
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -99,64 +90,25 @@ export function SiteHeader() {
         <div className="flex items-center gap-8">
           <Logo />
           <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
-            {!isAuthenticated
-              ? [...directoryLinks, ...publicLinks].map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-primary-soft/70 hover:text-primary-strong xl:px-3 xl:text-sm"
-                  >
-                    {link.label}
-                  </Link>
-                ))
-              : (
-                  <>
-                    {appLinks.map((link) => {
-                      const Icon = link.icon
-                      const active =
-                        pathname === link.href || pathname.startsWith(`${link.href}/`)
-                      return (
-                        <Link
-                          key={link.href}
-                          href={link.href}
-                          className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
-                            active
-                              ? "bg-primary-soft text-primary-strong"
-                              : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
-                          )}
-                          aria-current={active ? "page" : undefined}
-                        >
-                          <Icon className="size-4" />
-                          {link.label}
-                        </Link>
-                      )
-                    })}
-                    <span
-                      aria-hidden="true"
-                      className="mx-1.5 hidden h-5 w-px bg-border/80 xl:block"
-                    />
-                    {directoryLinks.map((link) => {
-                      const active =
-                        pathname === link.href || pathname.startsWith(`${link.href}/`)
-                      return (
-                        <Link
-                          key={link.href}
-                          href={link.href}
-                          className={cn(
-                            "rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
-                            active
-                              ? "bg-primary-soft text-primary-strong"
-                              : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
-                          )}
-                          aria-current={active ? "page" : undefined}
-                        >
-                          {link.label}
-                        </Link>
-                      )
-                    })}
-                  </>
-                )}
+            {[...directoryLinks, ...publicLinks].map((link) => {
+              const active =
+                pathname === link.href || pathname.startsWith(`${link.href}/`)
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
+                    active
+                      ? "bg-primary-soft text-primary-strong"
+                      : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
+                  )}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
           </nav>
         </div>
 
@@ -206,15 +158,10 @@ export function SiteHeader() {
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  {appLinks.map((link) => {
-                    const Icon = link.icon
-                    return (
-                      <DropdownMenuItem key={link.href} render={<Link href={link.href} />}>
-                        <Icon />
-                        {link.label}
-                      </DropdownMenuItem>
-                    )
-                  })}
+                  <DropdownMenuItem render={<Link href="/dashboard" />}>
+                    <LayoutDashboard />
+                    Open dashboard
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -289,37 +236,16 @@ export function SiteHeader() {
           ) : null}
 
           <nav className="flex flex-col gap-1" aria-label="Mobile">
-            {isAuthenticated
-              ? appLinks.map((link) => {
-                  const Icon = link.icon
-                  const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                        active
-                          ? "bg-primary-soft text-primary-strong"
-                          : "text-foreground/80 hover:bg-muted"
-                      )}
-                    >
-                      <Icon className="size-4" />
-                      {link.label}
-                    </Link>
-                  )
-                })
-              : publicLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
+            {publicLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted"
+              >
+                {link.label}
+              </Link>
+            ))}
 
             <p className="mt-3 px-3 pb-1 text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
               Explore care
@@ -347,10 +273,26 @@ export function SiteHeader() {
 
           <div className="mt-4 grid gap-2 border-t border-border/60 pt-4">
             {user ? (
-              <Button variant="outline" onClick={() => void handleSignOut()} disabled={signingOut}>
-                <LogOut />
-                {signingOut ? "Signing out..." : "Sign out"}
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <Link href="/dashboard" onClick={() => setMobileOpen(false)} />
+                  }
+                >
+                  <LayoutDashboard />
+                  Open dashboard
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void handleSignOut()}
+                  disabled={signingOut}
+                >
+                  <LogOut />
+                  {signingOut ? "Signing out..." : "Sign out"}
+                </Button>
+              </>
             ) : (
               <>
                 <Button

@@ -212,7 +212,7 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <Card className="rounded-3xl">
+        <Card id="account-details" className="scroll-mt-24 rounded-3xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BadgeCheck className="size-4.5 text-primary" />

@@ -6,7 +6,7 @@ import { ProviderReview } from "@/components/admin/provider-review"
 import { PageHeader } from "@/components/shared/page-header"
 import { cn } from "cn"
 import { BadgeCheck, LayoutGrid, ShieldCheck, UsersRound } from "lucide-react"
-import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 
 type AdminTab = "providers" | "departments" | "operators"
 
@@ -36,8 +36,21 @@ const TABS: Array<{
   },
 ]
 
+function parseTab(value: string | null): AdminTab {
+  if (value === "departments" || value === "operators") return value
+  return "providers"
+}
+
 export function AdminConsole() {
-  const [tab, setTab] = useState<AdminTab>("providers")
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const tab = parseTab(searchParams.get("tab"))
+
+  const setTab = (nextTab: AdminTab) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("tab", nextTab)
+    router.replace(`/admin?${params.toString()}`, { scroll: false })
+  }
 
   return (
     <div className="space-y-7">

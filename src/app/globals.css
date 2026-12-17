@@ -70,6 +70,7 @@
     --shadow-lift: 0 2px 4px rgb(12 44 52 / 0.05), 0 22px 50px -22px rgb(12 44 52 / 0.28);
     --shadow-glow: 0 0 0 1px rgb(13 148 136 / 0.08), 0 20px 55px -22px rgb(13 148 136 / 0.5);
 
+    --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
     --animate-fade-in: fade-in 0.4s ease-out both;
     --animate-scale-in: scale-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -194,6 +195,15 @@
     --brand-coral: oklch(0.76 0.14 42);
     --brand-ink: oklch(0.1 0.02 230);
     --brand-sand: oklch(0.32 0.03 85);
+}
+
+@keyframes drawer-in {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(0);
+    }
 }
 
 @keyframes fade-up {

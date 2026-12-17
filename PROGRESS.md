@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 5 — Catalog & Discovery (complete; awaiting approval before Phase 6).
+Phase 5 — Catalog & Discovery (complete) + Dashboard Layout & ImgBB Configuration improvements (complete; awaiting approval before Phase 6).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration, and full Phase 5 catalog/discovery experience: public doctor directory and details, public clinic directory and details, department browser, live homepage featured specialists and active departments, operator provider profile workspace (create/update/submit with status/rejection reason), and admin provider verification queue plus department management. Booking, payments, and AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, and a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Booking, payments, and AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -160,7 +160,56 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/app/page.tsx`, `src/app/(protected)/admin/page.tsx`, `src/app/(protected)/operator/page.tsx`, `src/app/(protected)/dashboard/page.tsx`, `src/components/layout/site-header.tsx` (updated)
 - `PROGRESS.md`
 
+### Dashboard Layout & ImgBB Configuration Improvements
+- **Public/auth/protected chrome separation**:
+  - Moved public pages (`/`, `/doctors`, `/doctors/[id]`, `/clinics`, `/clinics/[id]`, `/departments`) into `src/app/(site)/` with `src/app/(site)/layout.tsx` rendering `SiteHeader`, `<main>`, and `SiteFooter`.
+  - Removed the global `SiteHeader`/`SiteFooter` from root `src/app/layout.tsx`; restored them in `src/app/(auth)/layout.tsx` so login/register keep the existing public chrome.
+  - Public pages retain the normal public header/footer; protected dashboard pages no longer render the public header/footer.
+- **Shared dashboard shell**:
+  - Added `src/components/layout/dashboard-shell.tsx`: desktop left sidebar, sticky topbar with workspace label/page title/user account menu, main content area, and responsive mobile/tablet sidebar drawer with overlay, close button, Escape handling, body scroll lock, active-item highlighting, role badge, sign-out, and smooth CareSync-styled interactions.
+  - Updated `src/app/(protected)/layout.tsx` to preserve the existing client session guard and wrap authenticated pages in `DashboardShell`.
+  - Sidebar menus are role-specific and reuse only existing routes:
+    - Patient (`user`): Overview (`/dashboard`), Find Doctors (`/doctors`), Find Clinics (`/clinics`), Profile & Account (`/dashboard?section=account#account-details`). “My Appointments” omitted because no route exists yet; profile/settings maps to the existing account details section on `/dashboard`.
+    - Operator: Overview (`/dashboard`), Provider Profile (`/operator/profile`), Application / Verification Status (`/operator`), Profile Management (`/dashboard?section=account#account-details`).
+    - Admin: Overview (`/dashboard`), Operator Management (`/admin?tab=operators`), Provider Verification (`/admin?tab=providers`), Department Management (`/admin?tab=departments`).
+  - Updated `AdminConsole` to derive the active tab from the `?tab=` query param and update it via `router.replace(..., { scroll: false })`, keeping admin tabs and sidebar active state in sync; wrapped `/admin` page in Suspense for `useSearchParams`.
+  - Added `#account-details` anchor to the dashboard account details card and `drawer-in` keyframe/animation token in `src/app/globals.css`.
+  - Updated `SiteHeader`: removed role-specific Operator/Admin/Dashboard links from the public navbar; authenticated users get a single “Open dashboard” action in the account dropdown/mobile menu while public directory links remain available.
+- **ImgBB configuration verification**:
+  - Server `.env.example` already documents `IMGBB_API_KEY`; server env validation, upload route and `GET /api/v1/uploads/status` implementation were left unchanged.
+  - Local server `.env` contains a non-empty `IMGBB_API_KEY` (value never printed or committed). After restarting the local dev server to reload `.env`, `GET /api/v1/uploads/status` returned `200` with `{ configured: true }` for an authenticated user and `401` unauthenticated.
+  - Existing URL-input fallback in the operator profile form remains unchanged for unconfigured servers; upload UI behavior is untouched.
+
+### Changed / created files (Dashboard Layout & ImgBB Configuration)
+- `src/app/layout.tsx`
+- `src/app/(site)/layout.tsx` (new)
+- Moved into `src/app/(site)/`: `page.tsx`, `doctors/page.tsx`, `doctors/[id]/page.tsx`, `clinics/page.tsx`, `clinics/[id]/page.tsx`, `departments/page.tsx`
+- `src/app/(auth)/layout.tsx`
+- `src/app/(protected)/layout.tsx`
+- `src/app/(protected)/admin/page.tsx`
+- `src/app/(protected)/dashboard/page.tsx`
+- `src/components/layout/dashboard-shell.tsx` (new)
+- `src/components/layout/site-header.tsx`
+- `src/components/admin/admin-console.tsx`
+- `src/app/globals.css`
+- `PROGRESS.md`
+
 ## Verification results
+
+### Dashboard Layout & ImgBB Configuration
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes unchanged: `/`, `/login`, `/register`, `/dashboard`, `/operator`, `/operator/profile`, `/admin`, `/doctors`, `/doctors/[id]`, `/clinics`, `/clinics/[id]`, `/departments`.
+- Headless Chrome (CDP) end-to-end UI smoke test (`dashboard-layout-test.mjs`) — 46/46 checks passed, covering:
+  - public pages `/`, `/doctors`, `/clinics`, `/departments` keep public header/footer and show no dashboard sidebar;
+  - unauthenticated `/dashboard`, `/operator`, `/operator/profile`, `/admin` redirect to `/login`;
+  - patient, operator and admin login show the correct role-specific sidebar routes only, active-item highlighting, topbar page title, hidden public header/footer, and working account-menu logout to `/login`;
+  - patient Profile & Account and operator Profile Management highlight the dashboard account section; Find Doctors opens the public directory with public chrome;
+  - admin sidebar and console tabs stay synced via `?tab=providers|departments|operators`, including `/admin` default and tab-click updating sidebar active state;
+  - mobile 390px and tablet 820px have no horizontal overflow, drawer opens/closes correctly; desktop 1440px sidebar layout works;
+  - ImgBB status: `.env.example` documents `IMGBB_API_KEY`, local key non-empty, authenticated `/api/v1/uploads/status` returns `200 configured=true`, unauthenticated returns `401`.
+- Smoke test cleanup removed only the 3 temporary test users; existing accounts and records were not deleted or reset. Remaining DB state: 3 pre-existing users, 6 seeded departments, and 1 provider record owned by the existing `doctor@gmail.com` account (left untouched).
+- Client `.env` unchanged (only `NEXT_PUBLIC_API_URL`); no secrets printed/committed; no Git commits or pushes performed for this task.
 
 ### Phase 5
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -202,14 +251,14 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 - Await approval for Phase 6 — booking/schedules/slots, double-booking prevention, payments/Stripe, prescriptions, patient appointment history, AI assistant, analytics/earnings. Do not start automatically.
 - Configure real Google OAuth credentials on the server and test the browser Google consent/callback flow end-to-end; register callback URL `http://localhost:5000/api/auth/callback/google` in Google Cloud Console for local dev.
-- Configure `IMGBB_API_KEY` on the server to enable profile image uploads from the operator/admin UI (currently UI gracefully falls back to image URL input).
+- Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. The external ImgBB upload request itself was not exercised during layout verification.
 - Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
 - Add automated tests (no test framework configured yet) and production deployment config for Vercel (`NEXT_PUBLIC_API_URL` pointing to Render API URL).
 
 ## Known issues
 
 - Google login/signup buttons are disabled locally because the server reports Google OAuth is not configured (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` unset); full Google round-trip needs real credentials.
-- ImgBB uploads are disabled locally until `IMGBB_API_KEY` is set on the server; the operator profile form shows a fallback note and accepts an image URL instead.
+- ImgBB uploads are configured locally (server `.env` has a non-empty `IMGBB_API_KEY`; `GET /api/v1/uploads/status` reports `configured: true` after restart). If the key is removed or the server is not restarted after changing `.env`, uploads report unconfigured and the operator profile form falls back to an image URL input.
 - Public doctor/clinic pages depend on the Express API at `NEXT_PUBLIC_API_URL`; if the API is down they show error states with retry.
 - Protected pages are guarded client-side for UX; Express JWT/RBAC checks remain the security boundary. Do not rely on the Next.js layout guard alone for authorization.
 - Access tokens are short-lived (15 minutes) and cached in memory; on page reload the client re-fetches `/api/auth/token` using the HttpOnly session cookie. If the session is signed out or expired, the token endpoint returns `401` and the user is redirected by the protected layout.
@@ -232,6 +281,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Base UI `Button` used with `render={<Link />}` must pass `nativeButton={false}` to avoid runtime warnings.
 - No native `alert()`/`confirm()`/`prompt()`: use Sonner toasts and `ConfirmDialog`/`Dialog`.
 - Phase 5 catalog data layer: public unauthenticated reads use `src/lib/public-api.ts` (`NEXT_PUBLIC_API_URL` + `/api/v1/*`), protected operator/admin calls use `apiFetch` (Bearer JWT). Catalog types live in `src/types/catalog.ts`, wrappers in `src/lib/catalog.ts`.
+- Dashboard layout: `(site)` route group owns public pages/chrome, `(auth)` keeps public chrome around auth forms, and `(protected)` renders `DashboardShell` (role-specific sidebar, sticky topbar with page title/account menu, responsive drawer) after the existing session guard. Sidebar navigation reuses existing routes only; admin tab state is URL-synced via `?tab=`. Do not create placeholder dashboard pages for missing routes (e.g., patient appointments).
+- ImgBB uploads are server-side only via `IMGBB_API_KEY` (never exposed in client env); the client checks `GET /api/v1/uploads/status` and keeps the URL-input fallback when unconfigured.
 - Doctor/clinic filters, sort and pagination are URL-driven (`?q=&department=&location=&minFee=&maxFee=&sort=&page=&pageSize=`) and server-side; department cards link to `/doctors?department=<slug>`. Never invent ratings, counts, or testimonials in UI; show real backend data or honest empty/loading/error states.
 - Provider ownership/verification is server-enforced: operators edit only their own profile and never send owner/status fields; only admins approve/reject/suspend/reactivate via `/api/v1/admin/providers/*`. Public listings only show approved + active providers.
 - Booking is intentionally not implemented in Phase 5: doctor detail CTA is disabled and marked as coming in a later phase.
@@ -244,7 +295,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
+Dashboard layout & ImgBB configuration improvements are complete and left uncommitted for manual Git handling per instruction. Await approval to begin Phase 6 (booking, schedules/slots, double-booking prevention, payments, prescriptions, patient appointment history, AI assistant, analytics/earnings). Do not start Phase 6 work before approval. When approved, extend the client against the server appointment/booking API using `apiFetch`, starting with slot selection and booking flows on top of the existing doctor/clinic detail pages.
 
 ## Development notes for another AI coding agent
 
