@@ -1,164 +1,234 @@
-"use client";
+"use client"
 
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { fetchAuthProviders, clearAccessToken } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { AuthCard, AuthDivider, AuthShell } from "@/components/auth/auth-shell"
+import { GoogleIcon } from "@/components/auth/google-icon"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { PasswordField } from "@/components/shared/password-field"
+import { Spinner } from "@/components/shared/loading-state"
+import { TextField } from "@/components/shared/text-field"
+import { clearAccessToken, fetchAuthProviders } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
+import { AlertCircle, ArrowRight, Mail, ShieldCheck } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginForm() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState(false)
 
   useEffect(() => {
-    let active = true;
+    let active = true
     fetchAuthProviders()
       .then((providers) => {
-        if (active) setGoogleEnabled(providers.google);
+        if (active) setGoogleEnabled(providers.google)
       })
       .catch(() => {
-        if (active) setGoogleEnabled(false);
-      });
+        if (active) setGoogleEnabled(false)
+      })
     return () => {
-      active = false;
-    };
-  }, []);
+      active = false
+    }
+  }, [])
+
+  const validate = () => {
+    const nextErrors: { email?: string; password?: string } = {}
+    if (!email.trim()) {
+      nextErrors.email = "Enter your email address."
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      nextErrors.email = "Enter a valid email address."
+    }
+    if (!password) {
+      nextErrors.password = "Enter your password."
+    }
+    setFieldErrors(nextErrors)
+    return Object.keys(nextErrors).length === 0
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
+    event.preventDefault()
+    setError(null)
+    if (!validate()) return
 
+    setSubmitting(true)
     try {
       const { error: authError } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
-      });
+      })
 
       if (authError) {
-        setError(authError.message ?? "Unable to sign in. Check your credentials.");
-        return;
+        const message =
+          authError.message ?? "Unable to sign in. Check your credentials and try again."
+        setError(message)
+        toast.error("Sign in failed", { description: message })
+        return
       }
 
-      clearAccessToken();
-      router.push("/dashboard");
-      router.refresh();
+      clearAccessToken()
+      toast.success("Welcome back to CareSync")
+      router.push("/dashboard")
+      router.refresh()
     } catch {
-      setError("Unable to reach the CareSync server. Please try again.");
+      const message = "Unable to reach the CareSync server. Please try again."
+      setError(message)
+      toast.error("Connection problem", { description: message })
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   const handleGoogleLogin = async () => {
-    setError(null);
-    setGoogleLoading(true);
+    setError(null)
+    setGoogleLoading(true)
     try {
       const { error: authError } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
-      });
+      })
       if (authError) {
-        setError(authError.message ?? "Google sign-in failed.");
-        setGoogleLoading(false);
+        const message = authError.message ?? "Google sign-in failed. Please try again."
+        setError(message)
+        toast.error("Google sign-in failed", { description: message })
+        setGoogleLoading(false)
       }
     } catch {
-      setError("Unable to start Google sign-in. Please try again.");
-      setGoogleLoading(false);
+      const message = "Unable to start Google sign-in. Please try again."
+      setError(message)
+      toast.error("Connection problem", { description: message })
+      setGoogleLoading(false)
     }
-  };
+  }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Sign in to CareSync</CardTitle>
-        <CardDescription>
-          Access your appointments and account dashboard.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="login-email">Email</Label>
-            <Input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
+    <AuthShell badge="Welcome back">
+      <AuthCard>
+        <div className="mb-6 space-y-2">
+          <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+            Sign in
+          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-[1.7rem]">
+            Welcome back to CareSync
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Pick up where you left off — your care team and appointments are waiting.
+          </p>
+        </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="login-password">Password</Label>
-            <Input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Your password"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <TextField
+            id="login-email"
+            label="Email address"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            icon={Mail}
+            value={email}
+            error={fieldErrors.email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              if (fieldErrors.email) {
+                setFieldErrors((previous) => ({ ...previous, email: undefined }))
+              }
+            }}
+          />
+
+          <PasswordField
+            id="login-password"
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            error={fieldErrors.password}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              if (fieldErrors.password) {
+                setFieldErrors((previous) => ({ ...previous, password: undefined }))
+              }
+            }}
+          />
 
           {error ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? "Signing in..." : "Sign in"}
+          <Button type="submit" size="lg" className="mt-1 w-full" disabled={submitting}>
+            {submitting ? (
+              <>
+                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                Signing in...
+              </>
+            ) : (
+              <>
+                Sign in securely
+                <ArrowRight />
+              </>
+            )}
           </Button>
         </form>
 
-        <div className="relative py-1 text-center text-xs text-muted-foreground">
-          <span className="bg-card px-2">or continue with</span>
-          <div className="absolute inset-x-0 top-1/2 -z-0 h-px bg-border" />
+        <div className="my-5">
+          <AuthDivider />
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={handleGoogleLogin}
-          disabled={googleLoading || !googleEnabled}
-        >
-          {googleLoading
-            ? "Redirecting to Google..."
-            : googleEnabled
-              ? "Continue with Google"
-              : "Google sign-in not configured"}
-        </Button>
+        <div className="space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={handleGoogleLogin}
+            disabled={googleLoading || !googleEnabled}
+          >
+            {googleLoading ? (
+              <>
+                <Spinner className="size-4" />
+                Redirecting to Google...
+              </>
+            ) : (
+              <>
+                <GoogleIcon className="size-4.5" />
+                {googleEnabled ? "Continue with Google" : "Google sign-in not configured"}
+              </>
+            )}
+          </Button>
+          {!googleEnabled ? (
+            <p className="text-center text-xs leading-relaxed text-muted-foreground">
+              Google sign-in is enabled automatically once the server has OAuth
+              credentials configured.
+            </p>
+          ) : null}
+        </div>
 
-        <p className="text-center text-sm text-muted-foreground">
+        <div className="mt-6 border-t border-border/60 pt-5 text-center text-sm text-muted-foreground">
           New to CareSync?{" "}
-          <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
+          <Link
+            href="/register"
+            className="font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-strong hover:underline"
+          >
             Create an account
           </Link>
-        </p>
-      </CardContent>
-    </Card>
-  );
+        </div>
+      </AuthCard>
+
+      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <ShieldCheck className="size-3.5 text-primary" />
+        Doctors and clinics are verified by an administrator before gaining access.
+      </p>
+    </AuthShell>
+  )
 }
