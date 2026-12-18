@@ -1,5 +1,6 @@
 "use client"
 
+import { AdminAnalytics } from "@/components/analytics/admin-analytics"
 import { AdminAppointments } from "@/components/admin/admin-appointments"
 import { AdminReviews } from "@/components/admin/admin-reviews"
 import { AdminTransactions } from "@/components/admin/admin-transactions"
@@ -11,6 +12,7 @@ import { cn } from "cn"
 import {
   BadgeCheck,
   CalendarClock,
+  ChartColumn,
   CreditCard,
   LayoutGrid,
   MessageSquareText,
@@ -26,6 +28,7 @@ type AdminTab =
   | "appointments"
   | "transactions"
   | "reviews"
+  | "analytics"
 
 const TABS: Array<{
   id: AdminTab
@@ -69,6 +72,12 @@ const TABS: Array<{
     hint: "Moderate patient feedback",
     icon: MessageSquareText,
   },
+  {
+    id: "analytics",
+    label: "Analytics",
+    hint: "Platform insights & trends",
+    icon: ChartColumn,
+  },
 ]
 
 function parseTab(value: string | null): AdminTab {
@@ -77,7 +86,8 @@ function parseTab(value: string | null): AdminTab {
     value === "operators" ||
     value === "appointments" ||
     value === "transactions" ||
-    value === "reviews"
+    value === "reviews" ||
+    value === "analytics"
   ) {
     return value
   }
@@ -100,14 +110,14 @@ export function AdminConsole() {
       <PageHeader
         eyebrow="Administration"
         title="Admin console"
-        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features, oversee platform appointments, audit payment transactions and moderate patient reviews."
+        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features, oversee platform appointments, audit payment transactions, moderate patient reviews and monitor platform analytics."
         icon={ShieldCheck}
       />
 
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="grid gap-2 rounded-2xl border border-border/70 bg-card/80 p-2 shadow-soft sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+        className="grid gap-2 rounded-2xl border border-border/70 bg-card/80 p-2 shadow-soft sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {TABS.map((item) => {
           const Icon = item.icon
@@ -165,6 +175,7 @@ export function AdminConsole() {
         {tab === "appointments" ? <AdminAppointments /> : null}
         {tab === "transactions" ? <AdminTransactions /> : null}
         {tab === "reviews" ? <AdminReviews /> : null}
+        {tab === "analytics" ? <AdminAnalytics /> : null}
       </div>
     </div>
   )

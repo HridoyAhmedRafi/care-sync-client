@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 8 — Prescriptions & Reviews (complete; awaiting explicit approval before Phase 9).
+Phase 9 — Analytics (complete; awaiting explicit approval before Phase 10).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), and Phase 8 prescriptions & reviews: operator digital prescription issuance with multiple medicines and patient prescription list/detail/print/download, patient review create/edit from completed doctor appointments, public doctor profile/directory rating summaries with paginated reviews, and admin review moderation (hide/restore with reason). Analytics, earnings and the AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), Phase 8 prescriptions & reviews (operator prescription issuance/list, patient prescription list/detail/print/download, patient review create/edit, public doctor rating summaries/reviews, admin review moderation), and Phase 9 analytics: operator practice analytics page with summary cards, status breakdown, appointment/revenue trend charts, top departments and date-range filters, plus an admin Analytics tab with platform snapshot and activity metrics, provider verification overview, top departments/providers, revenue breakdown, paginated/filterable provider performance and date-range filters. The AI assistant remains unimplemented.
 
 ## Completed tasks
 
@@ -304,6 +304,38 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/components/layout/dashboard-shell.tsx`
 - `PROGRESS.md`
 
+### Phase 9 — Analytics
+- **Data layer & API clients**:
+  - `src/types/analytics.ts`: types mirroring the server DTOs (range presets/metadata, operator overview, admin overview/doctors/revenue, trend points, department/provider breakdowns, pagination).
+  - `src/lib/analytics.ts`: authenticated `apiFetch` wrappers for `GET /operator/analytics/overview` and `GET /admin/analytics/overview|doctors|revenue`; the query builder sends `range` plus `from`/`to` only for `custom`, and provider filters/pagination for doctors.
+  - `src/lib/analytics-format.ts`: display formatting helpers for currency, percentages, ratings, range labels, bucket labels and chart scales.
+- **Shared analytics UI** (`src/components/analytics/`):
+  - `analytics-range-filter.tsx`: presets Today / Last 7 days / Last 30 days / This month / This year / Custom range; custom `from`/`to` date inputs with client validation matching the server (both dates required, valid `YYYY-MM-DD`, end ≥ start, max 366 days) and `Apply range`; shows resolved UTC window/duration and granularity; `Refresh` reloads the current range.
+  - `metric-card.tsx`: reusable summary card with label/value/helper/icon and loading state.
+  - `analytics-charts.tsx`: dependency-free responsive SVG bar charts (accessible `role="img"` with labels and empty messages "No appointments in this range" / "No successful payments in this range"); no chart library was installed or added.
+  - `operator-analytics.tsx`: practice analytics page scoped to the authenticated operator's provider; summary cards (Total appointments, Completion rate, Total revenue with successful payment count, Average rating with visible review count), appointment status breakdown, daily/monthly appointment trend, revenue trend, top departments list, date-basis explanation ("How metrics are dated": appointment startAt UTC, paid payment paidAt UTC, review createdAt UTC), loading skeleton, error state with retry (e.g. pending operator `403`), empty states and refresh.
+  - `admin-analytics.tsx`: admin analytics panel with all-time platform snapshot cards (registered users, patients, operators, doctors, clinics, providers — clearly labeled as not affected by the date range), date-filtered activity cards (total/active/completed/cancelled appointments, platform revenue, average rating), appointment/revenue trend charts, provider verification overview, top departments/specialties, top providers, revenue breakdown, and a paginated provider performance table with provider type and verification status filters; loading skeleton, empty/error/refresh states.
+- **Routes & navigation**:
+  - New operator page `src/app/(protected)/operator/analytics/page.tsx` rendering `OperatorAnalytics`.
+  - `src/components/layout/dashboard-shell.tsx`: operator `Analytics` link (`/operator/analytics`) and admin `Analytics` link (`/admin?tab=analytics`) with active-state mapping.
+  - `src/components/admin/admin-console.tsx`: new `analytics` tab (`#admin-tab-analytics`, URL-synced `/admin?tab=analytics`) rendering `AdminAnalytics`; admin grid updated to `xl:grid-cols-4`.
+- **Scope note**: no AI assistant or other Phase 10 features were added; existing dashboards/pages were not redesigned.
+
+### Analytics Refresh Bug Fix (post-Phase 9)
+- **Root cause**: reproduced against the live API and MongoDB aggregation; the backend data was fresh (5 → 6 appointments and status transitions appeared immediately in API responses). The stale UI was a frontend data-lifecycle bug: `OperatorAnalytics` and `AdminAnalytics` only fetched on mount, range/filter change or manual `Refresh`. When a patient booked an appointment or an operator changed an appointment status in another tab/window, returning focus to an already-open Analytics tab did not refetch, so the previously loaded data stayed on screen. Browser Back/sidebar re-entry and full reload did refetch, and manual `Refresh` worked but cleared the page to a skeleton and was not triggered on focus. Analytics responses also had no explicit cache policy (`Cache-Control` absent; plain `fetch` without `cache` option).
+- **Fix**:
+  - Added `src/hooks/use-refresh-on-focus.ts`: refetches on `visibilitychange` (when visible), window `focus`, and bfcache `pageshow` (`event.persisted`), throttled to 1 second to collapse paired visibility+focus events and avoid request bursts; no polling/timers.
+  - Wired the hook into `OperatorAnalytics` and `AdminAnalytics` with a stable `useCallback` refresh trigger.
+  - Split initial/range `loading` (skeleton) from background `busy` refresh: initial load and range changes still show the skeleton, while focus/manual refresh keeps existing data visible and disables/spins the `Refresh` button until fresh data arrives. Added loaded-range/query keys for admin overview/revenue/doctors and preserved error/retry states.
+  - `src/lib/analytics.ts`: all four analytics fetches pass `cache: "no-store"` so the browser never reuses a cached analytics response.
+- **Server companion** (`care-sync-server`): all four analytics controller handlers now send `Cache-Control: no-store`; aggregation logic and response shapes were unchanged because they were already live-query with no server cache.
+- **Verification**: see `Verification results` → `Analytics Refresh Bug Fix`.
+
+### Changed / created files (Analytics Refresh Bug Fix)
+- `src/hooks/use-refresh-on-focus.ts` (new)
+- `src/components/analytics/operator-analytics.tsx`, `src/components/analytics/admin-analytics.tsx`, `src/lib/analytics.ts`
+- `PROGRESS.md`
+
 ### Phase 8 — Prescriptions & Reviews (Phase 8A digital prescriptions + Phase 8B reviews & ratings)
 - **Data layer & API clients**:
   - Added `src/types/prescriptions.ts` (`Prescription`, `PrescriptionMedicine`, appointment/patient summaries, `PrescriptionInput`, list/query types) and `src/types/reviews.ts` (`PublicReview`, `PatientReview`, `AdminReview`, rating summary, doctor reviews response, create/update/query/visibility inputs).
@@ -339,7 +371,43 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/app/(protected)/prescriptions/page.tsx` (new), `src/app/(protected)/operator/prescriptions/page.tsx` (new)
 - `PROGRESS.md`
 
+### Changed / created files (Phase 9)
+- `src/types/analytics.ts` (new), `src/lib/analytics.ts` (new), `src/lib/analytics-format.ts` (new)
+- `src/components/analytics/analytics-range-filter.tsx` (new), `metric-card.tsx` (new), `analytics-charts.tsx` (new), `operator-analytics.tsx` (new), `admin-analytics.tsx` (new)
+- `src/app/(protected)/operator/analytics/page.tsx` (new)
+- `src/components/layout/dashboard-shell.tsx`, `src/components/admin/admin-console.tsx`
+- `PROGRESS.md`
+
 ## Verification results
+
+### Analytics Refresh Bug Fix (post-Phase 9)
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed.
+- Headless Chrome (CDP) + live API/MongoDB harness (`analytics-refresh-verify.mjs`) — **37/37 checks passed**, covering:
+  - 5 → 6 scenario: 5 appointments booked via API, initial UI showed 5 matching API; patient booked 6th via API and API immediately reported 6; UI stayed at 5 with no polling before interaction; paired `focus` + `visibilitychange` triggered exactly one analytics request and UI updated to 6 appointments; immediate duplicate events were throttled; browser response was not from disk cache and carried `Cache-Control: no-store`.
+  - Status transitions: `pending → confirmed → in-progress → completed` made API report completed 1 / pending 5 / completionRate `16.67`; `visibilitychange` refresh updated UI to `1 of 6` (`16.7%`) and updated the status breakdown; second completed appointment + manual `Refresh` updated UI to `2 of 6` (`33.3%`); while the refresh request was held, existing data remained visible and the `Refresh` button was disabled.
+  - Revenue: inserting a paid transaction with `paidAt` today made API report `$100` / 1 paid payment; focus refresh updated the UI Total revenue card to `$100.00` and `1 successful payment`.
+  - Navigation: booking a 7th appointment while on the Appointment queue, then browser Back, sidebar re-entry, and browser reload all refetched and matched API (`7` appointments, `2` completed).
+  - Presets/custom: Today, Last 7 days, Last 30 days, This month and This year all matched API and sent no `from`/`to`; custom range for today included 7 appointments; custom range excluding today returned 0 appointments, 0% completion, `$0.00` revenue and zero status counts (out-of-range appointments excluded).
+  - Admin analytics: initial UI matched API; completing an appointment via API and triggering focus refreshed overview, revenue and doctors endpoints and updated completed count, platform revenue, revenue breakdown and top providers.
+  - Operator isolation: second approved operator API returned 0 appointments / `$0` revenue and its UI showed isolated empty analytics with no first-provider data.
+  - Cleanup removed only temporary users/providers/slots/appointments/transactions; database counts restored to the pre-test baseline (pre-existing records untouched). No Git commits/pushes.
+- Regression: `phase9-client-test.mjs` **82/82 checks passed**; server `phase9-server-test.mjs` **99/99 checks passed**; server `npx tsc --noEmit` and `npm run build` passed.
+
+### Phase 9
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes include new protected page `/operator/analytics` alongside existing routes.
+- Headless Chrome (CDP) + live API end-to-end UI test (`phase9-client-test.mjs`) — **82/82 checks passed**, covering:
+  - operator sidebar Analytics link and active state, loading skeleton while the analytics request is held, provider-scoped data and date-basis explanation;
+  - operator default `30d` values: 8 appointments, 3 of 8 completed (`37.5%`), `$550.00` revenue from 5 successful payments, average rating `4.5` from 2 visible reviews; status breakdown pending 1 / confirmed 2 / in progress 0 / completed 3 / cancelled 1 / no-show 1; top departments Cardiology 5 appointments / 2 completed / `40%` completion; hidden review excluded; duplicate paid transaction deduped;
+  - Today, Last 7 days, This month and This year presets (no `from`/`to` sent; monthly buckets for year), custom validation (end before start, >366 days disables Apply), valid custom range (resolved window/duration) and Refresh reloading the current range;
+  - responsive no-horizontal-overflow at 1440/768/390; pending operator shows the server authorization error state with retry; approved provider with no data shows zeroed metrics, empty chart/department states and six zeroed statuses;
+  - admin Analytics tab and sidebar active, loading skeleton while requests are held, snapshot cards match API and are labeled all-time/not date-filtered, activity/status/revenue/rating cards, provider verification overview, top providers/departments and revenue breakdown match API;
+  - admin provider performance filters (provider type `clinic`, verification status `pending`, combined/reset) and pagination page 2; admin custom invalid/valid ranges applying consistently to overview and revenue; Refresh; responsive 1440/768/390;
+  - Phase 1–8 UI regressions: admin provider/transactions/reviews tabs, operator appointments/prescriptions pages, patient appointments/payment history and dashboard, public doctor directory.
+- Test cleanup removed only temporary Phase 9 users/providers/appointments/transactions/reviews; database restored to baseline. No Git commits or pushes performed; client `.env` unchanged (only `NEXT_PUBLIC_API_URL`), no secrets exposed.
 
 ### Phase 8
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -459,7 +527,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Await explicit approval before starting Phase 9 — analytics/earnings, AI assistant or other next-phase work. Do not start automatically.
+- Await explicit approval before starting Phase 10 (AI assistant or other next-phase work). Do not start automatically.
+- Phase 9 limitations: date filters and displayed windows are UTC-only (no local timezone selector); custom ranges are capped at 366 inclusive days; admin snapshot metrics (users/providers/verification) are all-time and not date-filtered; charts are lightweight custom SVG bar charts (no line/pie charts, tooltips or chart library); no CSV/PDF export or scheduled reports; appointment, revenue and review metrics use distinct server date bases (`startAt`, paid `paidAt`, visible review `createdAt`), which the UI labels explicitly; operator analytics requires an approved active provider profile.
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
 - Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
 - Google OAuth (server side): real credentials are configured in server `.env` and the client enables Google buttons; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
@@ -478,6 +547,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
 - No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–8).
+- Phase 9 analytics UI depends on the Express API; while requests are pending it shows skeleton loading states, and API errors (e.g. pending operator `403`) show an inline error state with retry. Metrics are read-only and server-computed; the client never derives revenue from raw transactions or shows hidden reviews. All analytics date filters are UTC and admin snapshot counts are intentionally unaffected by the selected range. Refresh is event-driven (focus/visibility, bfcache pageshow, route re-entry, manual Refresh or filter change) and throttled to 1s, not real-time polling: an already-focused tab will not auto-update until one of those triggers occurs.
 - Phase 8 prescription/review UI depends on the Express API: prescription print opens a browser print window (fallback downloads the HTML document if popups are blocked) and download saves the server-generated HTML attachment; both require an authenticated session. Public doctor rating/reviews show honest loading/empty/error states and only visible reviews from the backend.
 - Review eligibility and moderation are server-enforced: the UI only shows `Write review` for completed doctor appointments and reflects `appointment.review` / `isVisible` from the server; hidden reviews remain hidden after patient edits until an admin restores them.
 - Phase 6 booking UI depends on the Express API for availability/booking; if the API is down, the booking card shows an error state with retry. Public availability is requested for today..+29 days in 10-day windows (server cap 31 days).
@@ -510,6 +580,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Phase 7 payments UI: hosted Stripe Checkout is opened only from a backend-created Checkout Session URL returned by `POST /api/v1/payments/checkout`; the client sends only `{ appointmentId }` and never computes/sends amounts or marks anything paid. Appointment payment status, deadline, `canPay` and payment history come from the server; `Pay within MM:SS` counts down to server `paymentDeadline` and disables payment after deadline. Result pages (`/payments/success`, `/cancel`, `/failure`) verify status via `GET /api/v1/payments/checkout-sessions/:sessionId` and treat URL params only as a session reference, never as proof of payment. Receipt downloads use authenticated fetch with Bearer token. Admin Transaction Audit is read-only and has no UI/API action to change payment status.
 - Phase 8 prescriptions & reviews UI: the client never sends patient/doctor IDs for prescriptions or reviews — only the appointment ID (prescription issuance is keyed by the appointment route param; reviews send `appointmentId` + rating/comment). Prescription eligibility, duplicate prevention, ownership and print/download access are enforced server-side; the UI mirrors server-provided `appointment.prescription` / `appointment.review` link summaries to decide which actions to show. Prescription print/download use authenticated fetch with Bearer token (401 refresh); print opens a self-contained HTML window and triggers the browser print dialog, download saves the server attachment filename. Public doctor profile/directory ratings and reviews are real backend data only (no fabricated ratings/testimonials); reviews show anonymized reviewer names from the server. Admin review moderation supports hide/restore with optional reason only; hidden reviews are excluded from public lists and ratings by the server.
 - Phase 8 review dialog uses a local accessible star input (`role="radiogroup"`/`role="radio"`) and validates 1–5 rating client-side before calling the API; server validation remains authoritative. Shared dialogs/toasts replace native `alert`/`confirm`/`prompt`.
+- Phase 9 analytics UI: operator `/operator/analytics` and admin `/admin?tab=analytics` are read-only views over the server analytics endpoints; the client sends only validated range presets/`from`/`to` and admin provider filters (never provider/owner IDs), and renders the server's `range`, `dateBasis`, zero-filled trends, snapshot metrics and verification counts as provided. Date filter presets are Today / Last 7 days / Last 30 days / This month / This year / Custom range; custom dates are validated client-side (both dates required, `YYYY-MM-DD`, end ≥ start, ≤366 days) to match server rules, with server validation still authoritative. Charts use dependency-free inline SVG (`role="img"`) instead of adding a chart library, and date-basis differences (appointment `startAt`, paid transaction `paidAt`, visible review `createdAt`, UTC) and all-time admin snapshot metrics are labeled in the UI.
 - React lint rule `react-hooks/set-state-in-effect` is enabled; avoid synchronous setState in effect bodies (derive loading from loaded request keys, guard render-time sync, update state in async callbacks).
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
 - Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success. Client requires no Stripe keys; no secrets in client env or bundles.
@@ -519,7 +590,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Phase 8 (digital prescriptions, patient prescription list/detail/print/download, patient reviews create/edit, public doctor rating summaries and paginated reviews, admin review moderation) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 9 (analytics/earnings, AI assistant or other next-phase work). Do not start Phase 9 automatically.
+Phase 9 (operator practice analytics page and admin platform analytics tab — summary cards, status breakdown, dependency-free SVG appointment/revenue trend charts, top departments/providers, provider verification overview, revenue breakdown, filterable/paginated provider performance and validated UTC date-range filters with loading/empty/error/refresh states) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 10 (AI assistant or other next-phase work). Do not start Phase 10 automatically.
 
 ## Development notes for another AI coding agent
 

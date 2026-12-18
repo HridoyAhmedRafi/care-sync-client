@@ -26,6 +26,7 @@ import {
   Building2,
   CalendarClock,
   CalendarDays,
+  ChartColumn,
   ChevronDown,
   CreditCard,
   FileText,
@@ -65,12 +66,14 @@ type NavItemId =
   | "operator-slots"
   | "operator-appointments"
   | "operator-prescriptions"
+  | "operator-analytics"
   | "admin-operators"
   | "admin-providers"
   | "admin-departments"
   | "admin-appointments"
   | "admin-transactions"
   | "admin-reviews"
+  | "admin-analytics"
 
 interface DashboardNavItem {
   id: NavItemId
@@ -110,6 +113,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             label: "Overview",
             href: "/dashboard",
             icon: LayoutDashboard,
+          },
+          {
+            id: "admin-analytics",
+            label: "Analytics",
+            href: "/admin?tab=analytics",
+            icon: ChartColumn,
           },
           {
             id: "admin-operators",
@@ -186,6 +195,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             label: "Prescriptions",
             href: "/operator/prescriptions",
             icon: FileText,
+          },
+          {
+            id: "operator-analytics",
+            label: "Analytics",
+            href: "/operator/analytics",
+            icon: ChartColumn,
           },
           {
             id: "operator-application",
@@ -275,6 +290,12 @@ function getActiveItemId(
   ) {
     return role === "operator" ? "operator-prescriptions" : null
   }
+  if (
+    pathname === "/operator/analytics" ||
+    pathname.startsWith("/operator/analytics/")
+  ) {
+    return role === "operator" ? "operator-analytics" : null
+  }
   if (pathname === "/operator") {
     return role === "operator" ? "operator-application" : null
   }
@@ -295,6 +316,7 @@ function getActiveItemId(
     if (tab === "appointments") return "admin-appointments"
     if (tab === "transactions") return "admin-transactions"
     if (tab === "reviews") return "admin-reviews"
+    if (tab === "analytics") return "admin-analytics"
     return "admin-providers"
   }
   if (pathname === "/doctors" || pathname.startsWith("/doctors/")) {
