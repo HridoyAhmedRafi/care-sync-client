@@ -27,6 +27,7 @@ import {
   CalendarClock,
   CalendarDays,
   ChevronDown,
+  CreditCard,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -64,6 +65,7 @@ type NavItemId =
   | "admin-providers"
   | "admin-departments"
   | "admin-appointments"
+  | "admin-transactions"
 
 interface DashboardNavItem {
   id: NavItemId
@@ -127,6 +129,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             label: "Appointment Oversight",
             href: "/admin?tab=appointments",
             icon: CalendarClock,
+          },
+          {
+            id: "admin-transactions",
+            label: "Transaction Audit",
+            href: "/admin?tab=transactions",
+            icon: CreditCard,
           },
         ],
       },
@@ -250,6 +258,7 @@ function getActiveItemId(
     if (tab === "operators") return "admin-operators"
     if (tab === "departments") return "admin-departments"
     if (tab === "appointments") return "admin-appointments"
+    if (tab === "transactions") return "admin-transactions"
     return "admin-providers"
   }
   if (pathname === "/doctors" || pathname.startsWith("/doctors/")) {

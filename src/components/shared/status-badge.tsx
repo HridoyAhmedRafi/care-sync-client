@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import type { ApprovalStatus, Role } from "@/types/auth"
 import type { AppointmentStatus, SlotStatus } from "@/types/appointments"
+import type { PaymentStatus } from "@/types/payments"
 import type { VerificationStatus } from "@/types/catalog"
 import {
   Activity,
@@ -8,8 +9,10 @@ import {
   CalendarCheck,
   CheckCircle2,
   Clock3,
+  CreditCard,
   ShieldCheck,
   Stethoscope,
+  TimerOff,
   UserRound,
   UserX,
   XCircle,
@@ -198,6 +201,45 @@ export function AppointmentStatusBadge({
     <Badge variant="secondary" className={className}>
       <UserX />
       No-show
+    </Badge>
+  )
+}
+
+export function PaymentStatusBadge({
+  status,
+  className,
+}: {
+  status: PaymentStatus
+  className?: string
+}) {
+  if (status === "paid") {
+    return (
+      <Badge variant="success" className={className}>
+        <CheckCircle2 />
+        Paid
+      </Badge>
+    )
+  }
+  if (status === "failed") {
+    return (
+      <Badge variant="destructive" className={className}>
+        <XCircle />
+        Failed
+      </Badge>
+    )
+  }
+  if (status === "expired") {
+    return (
+      <Badge variant="secondary" className={className}>
+        <TimerOff />
+        Expired
+      </Badge>
+    )
+  }
+  return (
+    <Badge variant="warning" className={className}>
+      <CreditCard />
+      Unpaid
     </Badge>
   )
 }

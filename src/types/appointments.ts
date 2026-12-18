@@ -2,7 +2,8 @@ import type {
   ConsultationMode,
   PaginationMeta,
   ProviderType,
-} from "@/types/catalog";
+} from "@/types/catalog"
+import type { PaymentStatus } from "@/types/payments"
 
 export type SlotStatus = "available" | "booked" | "blocked";
 export type AppointmentStatus =
@@ -130,8 +131,14 @@ export interface Appointment {
   endTime: string;
   mode: ConsultationMode;
   consultationFee: number;
+  paymentStatus: PaymentStatus;
+  paymentDeadline: string | null;
+  paidAt: string | null;
+  canPay: boolean;
+  paymentExpired: boolean;
+  latestTransactionId: string | null;
   cancelledAt: string | null;
-  cancelledBy: "patient" | "operator" | null;
+  cancelledBy: "patient" | "operator" | "system" | null;
   cancellationReason: string | null;
   statusHistory: AppointmentStatusEvent[];
   canCancel: boolean;

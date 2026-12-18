@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 6 — Slots & Appointment Booking (complete; awaiting approval before Phase 7).
+Phase 7 — Stripe Payments (complete; awaiting explicit approval before Phase 8).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration, full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, and the Phase 6 booking experience: live public doctor availability/booking, patient appointment history and cancellation, operator slot management and appointment queue, and admin appointment oversight. Public and auth pages keep the normal public header/footer; protected dashboard pages use the dashboard shell instead. Payments, prescriptions, reviews, analytics and the AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), and Phase 7 payment UI: patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages that verify backend status, and the admin read-only Transaction Audit tab. Prescriptions, reviews, analytics and the AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -272,7 +272,54 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/app/(protected)/dashboard/page.tsx`, `src/app/(protected)/operator/page.tsx`
 - `PROGRESS.md`
 
+### Phase 7 — Stripe Payments (Option B: 15-minute payment deadline)
+- **Payment data layer & shared UI**:
+  - Added `src/types/payments.ts` (`PaymentStatus`, `Transaction`, `AppointmentPaymentInfo`, `CheckoutSessionResponse`, `CheckoutSessionResult`, list/query types) and extended `src/types/appointments.ts` with `paymentStatus`, `paymentDeadline`, `paidAt`, `canPay`, `paymentExpired`, `latestTransactionId`, and `"system"` actor support.
+  - Added `src/lib/payments.ts`: patient checkout (`POST /payments/checkout` with only `{ appointmentId }`), appointment payment info, payment history, transaction detail, checkout session status, authenticated receipt blob download (Bearer token + 401 refresh), and admin transaction list/detail wrappers.
+  - Extended `src/lib/format.ts` with `formatPaymentAmount`, `formatCountdown`, and `PAYMENT_STATUS_LABELS`; added `PaymentStatusBadge` to `src/components/shared/status-badge.tsx`.
+- **Patient appointments payment UI** (`src/components/appointments/patient-appointments.tsx`):
+  - Each appointment card shows payment status badge and payment messaging (confirmed/paid message with paid date; unpaid with remaining `Pay within MM:SS` countdown driven by server `paymentDeadline` + 1s timer; failed attempts explain retry is available before deadline; expired appointments explain automatic system cancellation and slot release; system-cancelled wording distinct from patient cancellation).
+  - `Pay now` button appears only when server `canPay` is true and time remains; clicking calls backend checkout and redirects the browser to the returned Stripe hosted Checkout URL (`Opening checkout...` loading state). Button disables at deadline, triggers a one-time status refresh, and no payment action is offered after deadline. Errors use Sonner toasts, never `alert()`.
+  - Added **Payment history** section: status filter (`all|unpaid|paid|failed|expired`), paginated table with transaction code, appointment reference, provider, formatted amount, date, status badge, failure reason, and `Receipt` action only for verified paid transactions. Receipt downloads via authenticated endpoint with success/error toasts.
+  - Appointment detail dialog shows payment status/deadline info; existing cancellation/booking flows preserved.
+- **Payment result pages** (protected App Router routes with Suspense around `useSearchParams`):
+  - `src/components/payments/payment-result.tsx` shared component and `src/app/(protected)/payments/success/page.tsx`, `cancel/page.tsx`, `failure/page.tsx`.
+  - Success page fetches `GET /payments/checkout-sessions/:sessionId` from the backend and never marks paid from URL params/redirect: shows `Payment confirmed` only for backend-verified `paid` state with appointment reference, amount, status line and `Download receipt`; for `unpaid` shows `Waiting for Stripe confirmation` with auto-polling every 4s (up to 8 polls) plus manual `Refresh status`; failed/expired states render their own messages. Missing session id shows `Payment reference missing` and never confirms payment.
+  - Cancel page states payment was not completed, appointment remains unpaid, deadline is not reset/extended, shows appointment reference and retry guidance; if backend reports already paid, shows confirmed state with receipt instead.
+  - Failure page shows failed payment details/failure reason, appointment reference, never marks paid; if backend reports paid/expired it reflects that verified state instead.
+- **Admin Transaction Audit** (`src/components/admin/admin-transactions.tsx`, updated `src/components/admin/admin-console.tsx`):
+  - New Transactions tab (`/admin?tab=transactions`) with server-side pagination, search by transaction/appointment reference or Stripe refs, status filter, from/to date filters, loading/empty/error states, and transactions table with patient/provider references, amount/currency, timestamps and status badge.
+  - Read-only detail dialog (`Transaction audit details`) shows transaction/appointment/patient/provider references, amount/currency, deadline, created/paid/failed/expired timestamps, Stripe Checkout Session / Payment Intent / event refs, failure reason, and a lock note that records are read-only and admins cannot manually mark a payment as successful. No mutation action exists in UI or API.
+- **Navigation**: `src/components/layout/dashboard-shell.tsx` admin sidebar adds `Transaction Audit` (`/admin?tab=transactions`, `CreditCard` icon) with active-state detection for the tab.
+- **Scope note**: no Phase 8 features (prescriptions, reviews, analytics/earnings, AI assistant) were added; no client-side Stripe secret keys or publishable key required for hosted Checkout.
+
+### Changed / created files (Phase 7)
+- `src/types/payments.ts` (new), `src/types/appointments.ts`
+- `src/lib/payments.ts` (new), `src/lib/format.ts`
+- `src/components/shared/status-badge.tsx`
+- `src/components/appointments/patient-appointments.tsx`
+- `src/components/payments/payment-result.tsx` (new)
+- `src/app/(protected)/payments/success/page.tsx`, `cancel/page.tsx`, `failure/page.tsx` (new)
+- `src/components/admin/admin-transactions.tsx` (new), `src/components/admin/admin-console.tsx`
+- `src/components/layout/dashboard-shell.tsx`
+- `PROGRESS.md`
+
 ## Verification results
+
+### Phase 7
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes include new protected result pages `/payments/success`, `/payments/cancel`, `/payments/failure` alongside existing routes.
+- Headless Chrome (CDP) + live API end-to-end UI test (`phase7-client-test.mjs`) — **27/27 checks passed** using Stripe test-mode Checkout Sessions and signed test webhook events (no real charges), covering:
+  - patient appointments page shows payment status badges (`Paid`, `Unpaid`, `Expired`), paid appointment confirmed message with no Pay now button, unpaid countdown `Pay within MM:SS` that ticks down, expired appointment automatic-cancellation/slot-release message with no Pay now button, failed attempt payable with retry available before deadline; no horizontal overflow;
+  - clicking `Pay now` sends only `{ appointmentId }` to `POST /api/v1/payments/checkout` and redirects the browser to the Stripe hosted Checkout URL (`https://checkout.stripe.com/...`);
+  - Payment history lists transaction code, appointment reference, `$900.00` amount, statuses, failure reason, pagination; Receipt button only on verified paid row; clicking triggers authenticated `/payments/:id/receipt` download with success toast;
+  - `/payments/success?session_id=...` for verified paid transaction shows `Payment confirmed`, appointment reference, amount, `Download receipt`, `Back to my appointments`; for unverified/unpaid session shows `Waiting for Stripe confirmation` + `Refresh status` and never confirms paid; without session id shows `Payment reference missing` and never confirms paid;
+  - `/payments/cancel?session_id=...` shows `Checkout cancelled` / `Payment was not completed`, appointment remains unpaid, no confirmed state;
+  - `/payments/failure?session_id=...` shows failed details/failure reason and appointment reference, never marks paid;
+  - admin `/admin?tab=transactions` lists transactions with patient name/email, provider, amount and statuses; nav link active; search/status/date filter inputs present; status filter narrows to paid; search by transaction code returns one result; read-only detail dialog shows read-only notice, `cannot manually mark a payment as successful`, Stripe Checkout Session ref, amount, failed timestamp, deadline, failure reason, and exposes only Close buttons (no status-changing action); no horizontal overflow.
+- Backend API + concurrency harness (`care-sync-server` `phase7-server-test.mjs`) — **88/88 checks passed** (details in server `PROGRESS.md`), including 15-minute deadline/expiry worker, slot release, delayed webhook/expiry races and duplicate checkout concurrency.
+- Test cleanup removed only temporary Phase 7 users/provider/slots/appointments/transactions/events; pre-existing records untouched. No Git commits or pushes performed; client `.env` unchanged (only `NEXT_PUBLIC_API_URL`), no Stripe secrets or credentials exposed to the client bundle.
 
 ### Phase 6
 - **Google OAuth social login** — headless Chrome CDP test (`google-oauth-client-test.mjs`): **16/16 checks passed**, covering login/register Google buttons enabled when server reports Google configured, OAuth cancellation/error mapping (`access_denied`, state expiry) without echoing raw `error_description`, URL cleanup preserving `next`, safe `next` enforcement (protocol-relative `//evil.example.com` falls back to `/dashboard`), social sign-in request uses `provider: "google"` with `callbackURL` + `errorCallbackURL` preserving `next`, and generated Google authorize URL includes the configured client id, PKCE `S256`, `email profile openid` scope, and `redirect_uri=http://localhost:5000/api/auth/callback/google`.
@@ -361,10 +408,11 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Await approval for Phase 7 — payments (Stripe Checkout + webhooks), prescriptions, reviews, analytics/earnings, AI assistant. Do not start automatically.
-- Server now has real Google OAuth credentials in `.env` and reports `google: true`; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
+- Await explicit approval before starting Phase 8 — prescriptions, reviews, analytics/earnings, AI assistant. Do not start automatically.
+- Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
+- Google OAuth (server side): real credentials are configured in server `.env` and the client enables Google buttons; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
 - Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
-- Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
+- Motion/Framer Motion is still not installed; Phase 4/5/7 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
 - Add automated tests (no test framework configured yet) and production deployment config for Vercel (`NEXT_PUBLIC_API_URL` pointing to Render API URL).
 
 ## Known issues
@@ -377,8 +425,10 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Profile and signup images are selected as files only and uploaded through the authenticated server ImgBB endpoint; the returned URL is stored internally in Better Auth user `image` / provider `image`. No user-facing manual image URL inputs remain; provider profile image is required before saving/submitting.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
-- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–6).
+- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–7).
 - Phase 6 booking UI depends on the Express API for availability/booking; if the API is down, the booking card shows an error state with retry. Public availability is requested for today..+29 days in 10-day windows (server cap 31 days).
+- Phase 7 payment UI depends on the Express API and Stripe-hosted Checkout: if Stripe Checkout is unreachable or blocked, `Pay now` shows an error toast; if the API is down, payment status/history/result pages show error states with retry. Hosted Stripe Checkout completion was not performed inside the headless test (browser navigation to `checkout.stripe.com` is asserted; test-mode card completion `4242 4242 4242 4242` is manual). Result pages never mark a payment paid from URL parameters; they rely on backend verification and polling.
+- Payment result pages poll up to 8 times (4s interval) while the backend reports `unpaid`; delayed webhooks beyond that require manual `Refresh status` or checking My appointments/Payment history later. Receipts are HTML downloads available only for backend-verified paid transactions.
 
 ## Important architectural decisions
 
@@ -403,16 +453,17 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Operator slot management is gated by the operator's own provider profile (`verificationStatus === "approved"` and `isActive`); server-side ownership/RBAC remains authoritative and the UI only shows server-provided edit/block/delete capabilities.
 - Appointment status actions in the operator queue mirror the server transition rules and are hidden when invalid; cancellations use `ConfirmDialog`/dialog + toast, never native `alert`/`confirm`.
 - Admin appointment oversight is read-only with minimal sensitive data; no payments/analytics were added in Phase 6.
+- Phase 7 payments UI: hosted Stripe Checkout is opened only from a backend-created Checkout Session URL returned by `POST /api/v1/payments/checkout`; the client sends only `{ appointmentId }` and never computes/sends amounts or marks anything paid. Appointment payment status, deadline, `canPay` and payment history come from the server; `Pay within MM:SS` counts down to server `paymentDeadline` and disables payment after deadline. Result pages (`/payments/success`, `/cancel`, `/failure`) verify status via `GET /api/v1/payments/checkout-sessions/:sessionId` and treat URL params only as a session reference, never as proof of payment. Receipt downloads use authenticated fetch with Bearer token. Admin Transaction Audit is read-only and has no UI/API action to change payment status.
 - React lint rule `react-hooks/set-state-in-effect` is enabled; avoid synchronous setState in effect bodies (derive loading from loaded request keys, guard render-time sync, update state in async callbacks).
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
-- Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success.
+- Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success. Client requires no Stripe keys; no secrets in client env or bundles.
 - AI calls go through backend only; API keys never exposed to client.
 - Deployment: Vercel for client, Render for server, MongoDB Atlas for database.
 - Env vars: only `NEXT_PUBLIC_API_URL` in client `.env` (no secrets). Server secrets stay in `../care-sync-server/.env`. Never print or commit secret values.
 
 ## Next recommended task
 
-Phase 6 (public booking, patient appointments, operator slots/queue, admin appointment oversight) is complete and left uncommitted for manual Git handling. Await approval to begin Phase 7 (payments/Stripe Checkout + webhooks, prescriptions, reviews, analytics/earnings, AI assistant). Do not start Phase 7 work before approval. When approved, extend the existing appointment detail/booking flows with payment state while keeping server-derived pricing and the existing atomic booking/status rules.
+Phase 7 (patient payment status/countdown/Pay Now, payment history and verified receipts, backend-verified Payment Success/Cancel/Failure result pages, and admin read-only Transaction Audit) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 8 (prescriptions, reviews, analytics/earnings, AI assistant). Do not start Phase 8 automatically.
 
 ## Development notes for another AI coding agent
 

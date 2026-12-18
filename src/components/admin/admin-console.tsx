@@ -1,6 +1,7 @@
 "use client"
 
 import { AdminAppointments } from "@/components/admin/admin-appointments"
+import { AdminTransactions } from "@/components/admin/admin-transactions"
 import { DepartmentManager } from "@/components/admin/department-manager"
 import { OperatorApprovals } from "@/components/admin/operator-approvals"
 import { ProviderReview } from "@/components/admin/provider-review"
@@ -9,13 +10,19 @@ import { cn } from "cn"
 import {
   BadgeCheck,
   CalendarClock,
+  CreditCard,
   LayoutGrid,
   ShieldCheck,
   UsersRound,
 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
-type AdminTab = "providers" | "departments" | "operators" | "appointments"
+type AdminTab =
+  | "providers"
+  | "departments"
+  | "operators"
+  | "appointments"
+  | "transactions"
 
 const TABS: Array<{
   id: AdminTab
@@ -47,13 +54,20 @@ const TABS: Array<{
     hint: "Oversee platform bookings",
     icon: CalendarClock,
   },
+  {
+    id: "transactions",
+    label: "Transactions",
+    hint: "Audit Stripe payments",
+    icon: CreditCard,
+  },
 ]
 
 function parseTab(value: string | null): AdminTab {
   if (
     value === "departments" ||
     value === "operators" ||
-    value === "appointments"
+    value === "appointments" ||
+    value === "transactions"
   ) {
     return value
   }
@@ -76,14 +90,14 @@ export function AdminConsole() {
       <PageHeader
         eyebrow="Administration"
         title="Admin console"
-        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features and oversee platform appointments."
+        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features, oversee platform appointments and audit payment transactions."
         icon={ShieldCheck}
       />
 
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="grid gap-2 rounded-2xl border border-border/70 bg-card/80 p-2 shadow-soft sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-2 rounded-2xl border border-border/70 bg-card/80 p-2 shadow-soft sm:grid-cols-2 lg:grid-cols-5"
       >
         {TABS.map((item) => {
           const Icon = item.icon
@@ -139,6 +153,7 @@ export function AdminConsole() {
         {tab === "departments" ? <DepartmentManager /> : null}
         {tab === "operators" ? <OperatorApprovals /> : null}
         {tab === "appointments" ? <AdminAppointments /> : null}
+        {tab === "transactions" ? <AdminTransactions /> : null}
       </div>
     </div>
   )

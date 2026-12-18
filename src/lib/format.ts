@@ -2,6 +2,7 @@ import type {
   AppointmentStatus,
   SlotStatus,
 } from "@/types/appointments"
+import type { PaymentStatus } from "@/types/payments"
 import type { ConsultationMode, VerificationStatus } from "@/types/catalog"
 
 export function getInitials(name?: string | null): string {
@@ -17,6 +18,22 @@ export function formatFee(fee: number): string {
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(fee)
+}
+
+export function formatPaymentAmount(amount: number, currency = "usd"): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
+export function formatCountdown(remainingMs: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
 export function formatDate(value?: string | null): string {
@@ -137,4 +154,11 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
   completed: "Completed",
   cancelled: "Cancelled",
   "no-show": "No-show",
+}
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: "Unpaid",
+  paid: "Paid",
+  failed: "Failed",
+  expired: "Expired",
 }
