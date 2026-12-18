@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 7 — Stripe Payments (complete; awaiting explicit approval before Phase 8).
+Phase 8 — Prescriptions & Reviews (complete; awaiting explicit approval before Phase 9).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), and Phase 7 payment UI: patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages that verify backend status, and the admin read-only Transaction Audit tab. Prescriptions, reviews, analytics and the AI assistant remain out of scope and unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), and Phase 8 prescriptions & reviews: operator digital prescription issuance with multiple medicines and patient prescription list/detail/print/download, patient review create/edit from completed doctor appointments, public doctor profile/directory rating summaries with paginated reviews, and admin review moderation (hide/restore with reason). Analytics, earnings and the AI assistant remain out of scope and unimplemented.
 
 ## Completed tasks
 
@@ -304,7 +304,58 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/components/layout/dashboard-shell.tsx`
 - `PROGRESS.md`
 
+### Phase 8 — Prescriptions & Reviews (Phase 8A digital prescriptions + Phase 8B reviews & ratings)
+- **Data layer & API clients**:
+  - Added `src/types/prescriptions.ts` (`Prescription`, `PrescriptionMedicine`, appointment/patient summaries, `PrescriptionInput`, list/query types) and `src/types/reviews.ts` (`PublicReview`, `PatientReview`, `AdminReview`, rating summary, doctor reviews response, create/update/query/visibility inputs).
+  - Extended `src/types/catalog.ts` `PublicProvider` with `ratingAverage` and `ratingCount`; extended `src/types/appointments.ts` with `prescription: { id, issuedAt } | null` and `review: { id, rating, isVisible } | null` link summaries.
+  - Added `src/lib/prescriptions.ts`: issue prescription from appointment (`POST /appointments/:id/prescriptions`), patient list (`GET /prescriptions/my`), operator list/search (`GET /operator/prescriptions`), detail (`GET /prescriptions/:id`), and authenticated print/download helpers (`GET /prescriptions/:id/print` with Bearer token + 401 refresh; print opens an HTML window and triggers the browser print dialog, download saves the server-provided attachment filename).
+  - Added `src/lib/reviews.ts`: create review, update review, patient review list, public doctor reviews, admin review list/detail/visibility wrappers.
+- **Shared UI**:
+  - `src/components/shared/star-rating.tsx`: fractional star display (`StarRatingDisplay`) and accessible 1–5 star radio input (`StarRatingInput`).
+  - `src/components/shared/prescription-detail-dialog.tsx`: loading/error/detail states with doctor, patient, appointment date/time/mode, diagnosis, consultation notes, medicines table (name, dosage, frequency, duration, instructions), advice, follow-up date, and Print / Download actions with Sonner toasts.
+- **Phase 8A prescription UI**:
+  - Operator appointment queue (`src/components/operator/appointment-queue.tsx`): `Prescribe` action for `in-progress`/`completed` appointments without a prescription and `View Rx` once issued (row + detail dialog); refresh after issuance. `src/components/operator/prescription-issue-dialog.tsx`: diagnosis, consultation notes, dynamic multi-medicine rows (name, dosage, frequency, duration, optional instructions; add/remove up to 20), optional advice and follow-up date, inline validation and server error display, no native `alert()`.
+  - Operator prescriptions page (`/operator/prescriptions`, `src/components/operator/operator-prescriptions.tsx`): debounced search by appointment code/patient/diagnosis, paginated table with patient/diagnosis/medicine count/issued date, loading/empty/error states, prescription detail dialog with print/download.
+  - Patient appointments (`src/components/appointments/patient-appointments.tsx`): `Prescription` action when the appointment DTO has a prescription link (card + detail dialog); `Write review` for completed doctor appointments and `{rating}/5 · Edit review` once a review exists; review dialog (`src/components/reviews/review-dialog.tsx`) supports create/edit, loads the existing review, shows hidden-by-moderation notice and reason, 1–5 star input, optional comment (≤2000), inline validation/errors, refresh after save.
+  - Patient prescriptions page (`/prescriptions`, `src/components/prescriptions/patient-prescriptions.tsx`): paginated prescription cards with doctor, appointment date/time/mode, medicine count/names, diagnosis, and `View & print` detail dialog.
+- **Phase 8B public reviews, ratings & admin moderation**:
+  - `src/components/reviews/doctor-reviews.tsx`: paginated (page size 6) visible reviews with average rating/total count summary, anonymized reviewer names, verified patient label, edited marker, loading/empty/error states, pagination scrolling to `#reviews`.
+  - Public doctor detail (`src/components/catalog/doctor-detail.tsx`): hero rating link to `#reviews` (average/count or honest `No reviews yet`), patient rating row in practice details, reviews section below; doctor cards (`src/components/catalog/doctor-card.tsx`) show star rating summary when reviews exist or `No patient reviews yet`.
+  - Admin moderation (`src/components/admin/admin-reviews.tsx`, updated `src/components/admin/admin-console.tsx`): new Reviews tab (`/admin?tab=reviews`) with visibility filter (`all|visible|hidden`), debounced search, paginated table (patient/doctor/rating/comment/visibility/submitted), read-only review detail dialog with patient and moderation metadata, Hide/Restore moderation dialog with optional reason (≤500) and inline errors/toasts.
+- **Navigation** (`src/components/layout/dashboard-shell.tsx`): patient `My Prescriptions` (`/prescriptions`), operator `Prescriptions` (`/operator/prescriptions`), admin `Review Moderation` (`/admin?tab=reviews`) with active-state detection; patient appointments page header links to `/prescriptions`.
+- **Scope note**: no analytics/earnings, AI assistant or other Phase 9 features were added.
+
+### Changed / created files (Phase 8)
+- `src/types/prescriptions.ts` (new), `src/types/reviews.ts` (new), `src/types/catalog.ts`, `src/types/appointments.ts`
+- `src/lib/prescriptions.ts` (new), `src/lib/reviews.ts` (new)
+- `src/components/shared/star-rating.tsx` (new), `src/components/shared/prescription-detail-dialog.tsx` (new)
+- `src/components/operator/prescription-issue-dialog.tsx` (new), `src/components/operator/operator-prescriptions.tsx` (new), `src/components/operator/appointment-queue.tsx`
+- `src/components/prescriptions/patient-prescriptions.tsx` (new)
+- `src/components/reviews/review-dialog.tsx` (new), `src/components/reviews/doctor-reviews.tsx` (new)
+- `src/components/appointments/patient-appointments.tsx`
+- `src/components/catalog/doctor-detail.tsx`, `src/components/catalog/doctor-card.tsx`
+- `src/components/admin/admin-reviews.tsx` (new), `src/components/admin/admin-console.tsx`
+- `src/components/layout/dashboard-shell.tsx`
+- `src/app/(protected)/prescriptions/page.tsx` (new), `src/app/(protected)/operator/prescriptions/page.tsx` (new)
+- `PROGRESS.md`
+
 ## Verification results
+
+### Phase 8
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed; routes include new protected pages `/prescriptions` and `/operator/prescriptions` alongside existing routes.
+- Headless Chrome (CDP) + live API end-to-end UI test (`phase8-client-test.mjs`) — **35/35 checks passed**, covering:
+  - operator appointment queue shows `Prescribe` for an in-progress appointment and sidebar `Prescriptions` link; issuing a prescription through the dialog (diagnosis, consultation notes, two medicines with dosage/frequency/duration/instructions, advice, follow-up date) succeeds with toast, row switches to `View Rx`, and detail dialog renders all fields plus Print/Download actions;
+  - operator `/operator/prescriptions` page lists patient/diagnosis/medicine count, nav link active, search by appointment code narrows results, detail dialog opens and Download saves `CareSync-Prescription-<code>.html`; no horizontal overflow;
+  - patient appointments card shows `Prescription` and `Write review` actions; prescription dialog shows doctor, appointment, diagnosis, notes, medicines, advice and follow-up; Download saves the HTML prescription file;
+  - patient submits a 5-star review with comment, then edits to 4 stars with updated comment; card reflects `5/5 · Edit review` → `4/5 · Edit review` with success toasts;
+  - patient `/prescriptions` page lists prescriptions, nav link active, `View & print` dialog opens; page fits mobile (390px) without horizontal overflow;
+  - public doctor profile shows average `4.3` and `(7 reviews)` in hero, `7 reviews` in the reviews section, anonymized reviewer names (no patient full name/email), pagination page 2 shows the remaining review (`Showing 7–7 of 7`); public profile fits mobile without overflow; doctor directory card shows `4.3` and `(7)`;
+  - admin `/admin?tab=reviews` lists patient/doctor/rating/visibility, nav link active; Hide with reason succeeds and row shows Hidden; public profile excludes hidden review and recalculates rating to `4.5` / `6 reviews`; visibility filter `hidden` shows only the hidden review; Restore succeeds and public profile returns to `4.3` / `7 reviews` with the comment back; admin reviews page fits mobile without overflow;
+  - Phase 7 smoke: patient appointments page still renders Payment history section.
+- Backend API + concurrency harness (`care-sync-server` `phase8-server-test.mjs`) — **93/93 checks passed** (details in server `PROGRESS.md`), including duplicate/concurrent prescription issuance and review submission, RBAC/ownership boundaries, print/download authorization, hidden-review exclusion and rating recomputation, and Phase 1–7 smoke endpoints.
+- Test cleanup removed only temporary Phase 8 users/providers/slots/appointments/prescriptions/reviews; pre-existing records untouched (verified 0 leftover Phase 8 records). No Git commits or pushes performed; client `.env` unchanged (only `NEXT_PUBLIC_API_URL`), no secrets exposed.
 
 ### Phase 7
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -408,7 +459,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Await explicit approval before starting Phase 8 — prescriptions, reviews, analytics/earnings, AI assistant. Do not start automatically.
+- Await explicit approval before starting Phase 9 — analytics/earnings, AI assistant or other next-phase work. Do not start automatically.
+- Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
 - Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
 - Google OAuth (server side): real credentials are configured in server `.env` and the client enables Google buttons; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
 - Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
@@ -425,7 +477,9 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Profile and signup images are selected as files only and uploaded through the authenticated server ImgBB endpoint; the returned URL is stored internally in Better Auth user `image` / provider `image`. No user-facing manual image URL inputs remain; provider profile image is required before saving/submitting.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
 - `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
-- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–7).
+- No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–8).
+- Phase 8 prescription/review UI depends on the Express API: prescription print opens a browser print window (fallback downloads the HTML document if popups are blocked) and download saves the server-generated HTML attachment; both require an authenticated session. Public doctor rating/reviews show honest loading/empty/error states and only visible reviews from the backend.
+- Review eligibility and moderation are server-enforced: the UI only shows `Write review` for completed doctor appointments and reflects `appointment.review` / `isVisible` from the server; hidden reviews remain hidden after patient edits until an admin restores them.
 - Phase 6 booking UI depends on the Express API for availability/booking; if the API is down, the booking card shows an error state with retry. Public availability is requested for today..+29 days in 10-day windows (server cap 31 days).
 - Phase 7 payment UI depends on the Express API and Stripe-hosted Checkout: if Stripe Checkout is unreachable or blocked, `Pay now` shows an error toast; if the API is down, payment status/history/result pages show error states with retry. Hosted Stripe Checkout completion was not performed inside the headless test (browser navigation to `checkout.stripe.com` is asserted; test-mode card completion `4242 4242 4242 4242` is manual). Result pages never mark a payment paid from URL parameters; they rely on backend verification and polling.
 - Payment result pages poll up to 8 times (4s interval) while the backend reports `unpaid`; delayed webhooks beyond that require manual `Refresh status` or checking My appointments/Payment history later. Receipts are HTML downloads available only for backend-verified paid transactions.
@@ -454,6 +508,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Appointment status actions in the operator queue mirror the server transition rules and are hidden when invalid; cancellations use `ConfirmDialog`/dialog + toast, never native `alert`/`confirm`.
 - Admin appointment oversight is read-only with minimal sensitive data; no payments/analytics were added in Phase 6.
 - Phase 7 payments UI: hosted Stripe Checkout is opened only from a backend-created Checkout Session URL returned by `POST /api/v1/payments/checkout`; the client sends only `{ appointmentId }` and never computes/sends amounts or marks anything paid. Appointment payment status, deadline, `canPay` and payment history come from the server; `Pay within MM:SS` counts down to server `paymentDeadline` and disables payment after deadline. Result pages (`/payments/success`, `/cancel`, `/failure`) verify status via `GET /api/v1/payments/checkout-sessions/:sessionId` and treat URL params only as a session reference, never as proof of payment. Receipt downloads use authenticated fetch with Bearer token. Admin Transaction Audit is read-only and has no UI/API action to change payment status.
+- Phase 8 prescriptions & reviews UI: the client never sends patient/doctor IDs for prescriptions or reviews — only the appointment ID (prescription issuance is keyed by the appointment route param; reviews send `appointmentId` + rating/comment). Prescription eligibility, duplicate prevention, ownership and print/download access are enforced server-side; the UI mirrors server-provided `appointment.prescription` / `appointment.review` link summaries to decide which actions to show. Prescription print/download use authenticated fetch with Bearer token (401 refresh); print opens a self-contained HTML window and triggers the browser print dialog, download saves the server attachment filename. Public doctor profile/directory ratings and reviews are real backend data only (no fabricated ratings/testimonials); reviews show anonymized reviewer names from the server. Admin review moderation supports hide/restore with optional reason only; hidden reviews are excluded from public lists and ratings by the server.
+- Phase 8 review dialog uses a local accessible star input (`role="radiogroup"`/`role="radio"`) and validates 1–5 rating client-side before calling the API; server validation remains authoritative. Shared dialogs/toasts replace native `alert`/`confirm`/`prompt`.
 - React lint rule `react-hooks/set-state-in-effect` is enabled; avoid synchronous setState in effect bodies (derive loading from loaded request keys, guard render-time sync, update state in async callbacks).
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
 - Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success. Client requires no Stripe keys; no secrets in client env or bundles.
@@ -463,7 +519,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Phase 7 (patient payment status/countdown/Pay Now, payment history and verified receipts, backend-verified Payment Success/Cancel/Failure result pages, and admin read-only Transaction Audit) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 8 (prescriptions, reviews, analytics/earnings, AI assistant). Do not start Phase 8 automatically.
+Phase 8 (digital prescriptions, patient prescription list/detail/print/download, patient reviews create/edit, public doctor rating summaries and paginated reviews, admin review moderation) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 9 (analytics/earnings, AI assistant or other next-phase work). Do not start Phase 9 automatically.
 
 ## Development notes for another AI coding agent
 

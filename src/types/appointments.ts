@@ -118,6 +118,17 @@ export interface AppointmentStatusEvent {
   note: string | null;
 }
 
+export interface AppointmentPrescriptionLink {
+  id: string;
+  issuedAt: string;
+}
+
+export interface AppointmentReviewLink {
+  id: string;
+  rating: number;
+  isVisible: boolean;
+}
+
 export interface Appointment {
   id: string;
   code: string;
@@ -141,6 +152,8 @@ export interface Appointment {
   cancelledBy: "patient" | "operator" | "system" | null;
   cancellationReason: string | null;
   statusHistory: AppointmentStatusEvent[];
+  prescription: AppointmentPrescriptionLink | null;
+  review: AppointmentReviewLink | null;
   canCancel: boolean;
   createdAt: string;
   updatedAt: string;

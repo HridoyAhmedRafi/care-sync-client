@@ -54,6 +54,8 @@ export interface PublicProvider {
   consultationModes: ConsultationMode[];
   clinic: ClinicSummary | null;
   doctorCount?: number;
+  ratingAverage: number;
+  ratingCount: number;
   verified: boolean;
   createdAt: string;
   updatedAt: string;

@@ -1,4 +1,5 @@
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
+import { StarRatingDisplay } from "@/components/shared/star-rating"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,6 +58,18 @@ export function DoctorCard({ doctor }: { doctor: PublicProvider }) {
                   .join(" · ")}
               </p>
             ) : null}
+            <div className="mt-1.5">
+              {doctor.ratingCount > 0 ? (
+                <StarRatingDisplay
+                  value={doctor.ratingAverage}
+                  count={doctor.ratingCount}
+                />
+              ) : (
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  No patient reviews yet
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

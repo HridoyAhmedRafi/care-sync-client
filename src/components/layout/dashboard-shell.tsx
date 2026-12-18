@@ -28,10 +28,12 @@ import {
   CalendarDays,
   ChevronDown,
   CreditCard,
+  FileText,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
   Menu,
+  MessageSquareText,
   ShieldCheck,
   Stethoscope,
   UserRound,
@@ -55,17 +57,20 @@ type NavItemId =
   | "overview"
   | "account"
   | "appointments"
+  | "prescriptions"
   | "doctors"
   | "clinics"
   | "operator-application"
   | "operator-profile"
   | "operator-slots"
   | "operator-appointments"
+  | "operator-prescriptions"
   | "admin-operators"
   | "admin-providers"
   | "admin-departments"
   | "admin-appointments"
   | "admin-transactions"
+  | "admin-reviews"
 
 interface DashboardNavItem {
   id: NavItemId
@@ -136,6 +141,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             href: "/admin?tab=transactions",
             icon: CreditCard,
           },
+          {
+            id: "admin-reviews",
+            label: "Review Moderation",
+            href: "/admin?tab=reviews",
+            icon: MessageSquareText,
+          },
         ],
       },
     ]
@@ -171,6 +182,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             icon: CalendarClock,
           },
           {
+            id: "operator-prescriptions",
+            label: "Prescriptions",
+            href: "/operator/prescriptions",
+            icon: FileText,
+          },
+          {
             id: "operator-application",
             label: "Application / Verification Status",
             href: "/operator",
@@ -202,6 +219,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
           label: "My Appointments",
           href: "/appointments",
           icon: CalendarDays,
+        },
+        {
+          id: "prescriptions",
+          label: "My Prescriptions",
+          href: "/prescriptions",
+          icon: FileText,
         },
         {
           id: "doctors",
@@ -246,11 +269,23 @@ function getActiveItemId(
   ) {
     return role === "operator" ? "operator-appointments" : null
   }
+  if (
+    pathname === "/operator/prescriptions" ||
+    pathname.startsWith("/operator/prescriptions/")
+  ) {
+    return role === "operator" ? "operator-prescriptions" : null
+  }
   if (pathname === "/operator") {
     return role === "operator" ? "operator-application" : null
   }
   if (pathname === "/appointments") {
     return role === "user" ? "appointments" : null
+  }
+  if (
+    pathname === "/prescriptions" ||
+    pathname.startsWith("/prescriptions/")
+  ) {
+    return role === "user" ? "prescriptions" : null
   }
   if (pathname === "/admin") {
     if (role !== "admin") return null
@@ -259,6 +294,7 @@ function getActiveItemId(
     if (tab === "departments") return "admin-departments"
     if (tab === "appointments") return "admin-appointments"
     if (tab === "transactions") return "admin-transactions"
+    if (tab === "reviews") return "admin-reviews"
     return "admin-providers"
   }
   if (pathname === "/doctors" || pathname.startsWith("/doctors/")) {

@@ -5,7 +5,9 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { Pagination } from "@/components/shared/pagination"
+import { PrescriptionDetailDialog } from "@/components/shared/prescription-detail-dialog"
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/shared/status-badge"
+import { ReviewDialog } from "@/components/reviews/review-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -74,10 +76,13 @@ import {
   CreditCard,
   Download,
   Eye,
+  FileText,
   Inbox,
   MapPin,
+  MessageSquareText,
   RefreshCw,
   ReceiptText,
+  Star,
   Stethoscope,
   UserX,
   Video,
@@ -344,6 +349,10 @@ export function PatientAppointments() {
   const [detailTarget, setDetailTarget] = useState<Appointment | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null)
   const [cancelBusy, setCancelBusy] = useState(false)
+  const [prescriptionViewId, setPrescriptionViewId] = useState<string | null>(
+    null
+  )
+  const [reviewTarget, setReviewTarget] = useState<Appointment | null>(null)
 
   const handleCancelConfirm = async () => {
     if (!cancelTarget) return
@@ -387,6 +396,14 @@ export function PatientAppointments() {
             <Button variant="outline" onClick={refresh} disabled={loading}>
               <RefreshCw className={cn(loading && "animate-spin")} />
               Refresh
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/prescriptions" />}
+            >
+              <FileText />
+              Prescriptions
             </Button>
             <Button nativeButton={false} render={<Link href="/doctors" />}>
               <Stethoscope />
@@ -675,6 +692,41 @@ export function PatientAppointments() {
                   ) : null}
 
                   <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
+                    {appointment.prescription ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setPrescriptionViewId(
+                            appointment.prescription?.id ?? null
+                          )
+                        }
+                      >
+                        <FileText />
+                        Prescription
+                      </Button>
+                    ) : null}
+                    {appointment.status === "completed" &&
+                    appointment.provider.providerType === "doctor" ? (
+                      appointment.review ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setReviewTarget(appointment)}
+                        >
+                          <Star className="fill-amber-400 text-amber-400" />
+                          {appointment.review.rating}/5 · Edit review
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => setReviewTarget(appointment)}
+                        >
+                          <MessageSquareText />
+                          Write review
+                        </Button>
+                      )
+                    ) : null}
                     <Button
                       variant="outline"
                       size="sm"
@@ -1012,6 +1064,38 @@ export function PatientAppointments() {
                 <Button variant="outline" onClick={() => setDetailTarget(null)}>
                   Close
                 </Button>
+                {detailTarget.prescription ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const id = detailTarget.prescription?.id ?? null
+                      setDetailTarget(null)
+                      setPrescriptionViewId(id)
+                    }}
+                  >
+                    <FileText />
+                    Prescription
+                  </Button>
+                ) : null}
+                {detailTarget.status === "completed" &&
+                detailTarget.provider.providerType === "doctor" ? (
+                  <Button
+                    variant={detailTarget.review ? "outline" : "default"}
+                    onClick={() => {
+                      setReviewTarget(detailTarget)
+                      setDetailTarget(null)
+                    }}
+                  >
+                    {detailTarget.review ? (
+                      <Star className="fill-amber-400 text-amber-400" />
+                    ) : (
+                      <MessageSquareText />
+                    )}
+                    {detailTarget.review
+                      ? `Edit review (${detailTarget.review.rating}/5)`
+                      : "Write review"}
+                  </Button>
+                ) : null}
                 {detailTarget.canCancel ? (
                   <Button
                     variant="destructive"
@@ -1048,6 +1132,22 @@ export function PatientAppointments() {
         loading={cancelBusy}
         onConfirm={() => void handleCancelConfirm()}
       />
+
+      <PrescriptionDetailDialog
+        open={Boolean(prescriptionViewId)}
+        onOpenChange={(open) => {
+          if (!open) setPrescriptionViewId(null)
+        }}
+        prescriptionId={prescriptionViewId}
+      />
+
+      {reviewTarget ? (
+        <ReviewDialog
+          appointment={reviewTarget}
+          onClose={() => setReviewTarget(null)}
+          onSaved={refresh}
+        />
+      ) : null}
     </div>
   )
 }

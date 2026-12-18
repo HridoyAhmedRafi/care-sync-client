@@ -2,8 +2,10 @@
 
 import { DoctorBooking } from "@/components/catalog/doctor-booking"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
+import { DoctorReviews } from "@/components/reviews/doctor-reviews"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
+import { StarRatingDisplay } from "@/components/shared/star-rating"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,6 +36,7 @@ import {
   GraduationCap,
   MapPin,
   ShieldCheck,
+  Star,
   Stethoscope,
   UserRoundX,
   Video,
@@ -195,6 +198,25 @@ export function DoctorDetail({ id }: { id: string }) {
                         <Wallet className="size-4 text-brand-mint" />
                         {formatFee(doctor.consultationFee)} consultation
                       </span>
+                      <a
+                        href="#reviews"
+                        className="inline-flex items-center gap-1.5 rounded-lg transition-colors hover:text-white"
+                      >
+                        <Star className="size-4 fill-amber-300 text-amber-300" />
+                        {doctor.ratingCount > 0 ? (
+                          <>
+                            <span className="font-bold text-white">
+                              {doctor.ratingAverage.toFixed(1)}
+                            </span>
+                            <span>
+                              ({doctor.ratingCount} review
+                              {doctor.ratingCount === 1 ? "" : "s"})
+                            </span>
+                          </>
+                        ) : (
+                          <span>No reviews yet</span>
+                        )}
+                      </a>
                     </div>
 
                     <div className="mt-4 flex flex-wrap gap-1.5">
@@ -363,6 +385,16 @@ export function DoctorDetail({ id }: { id: string }) {
                         {doctor.location}
                       </span>
                     </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/30 px-3.5 py-3">
+                      <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                        <Star className="size-4 text-amber-500" />
+                        Patient rating
+                      </span>
+                      <StarRatingDisplay
+                        value={doctor.ratingAverage}
+                        count={doctor.ratingCount}
+                      />
+                    </div>
                     {doctor.address ? (
                       <div className="rounded-xl border border-border/60 bg-muted/30 px-3.5 py-3">
                         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -422,6 +454,14 @@ export function DoctorDetail({ id }: { id: string }) {
                 </Card>
               </div>
             </div>
+
+            <DoctorReviews
+              doctorId={doctor.id}
+              initialSummary={{
+                averageRating: doctor.ratingAverage,
+                totalReviews: doctor.ratingCount,
+              }}
+            />
           </>
         )}
       </div>

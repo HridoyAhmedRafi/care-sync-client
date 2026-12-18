@@ -6,7 +6,9 @@ import { ErrorState } from "@/components/shared/error-state"
 import { Spinner } from "@/components/shared/loading-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { Pagination } from "@/components/shared/pagination"
+import { PrescriptionDetailDialog } from "@/components/shared/prescription-detail-dialog"
 import { AppointmentStatusBadge } from "@/components/shared/status-badge"
+import { PrescriptionIssueDialog } from "@/components/operator/prescription-issue-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -64,6 +66,8 @@ import {
   CheckCircle2,
   Clock3,
   Eye,
+  FilePlus2,
+  FileText,
   Inbox,
   MapPin,
   Play,
@@ -260,6 +264,11 @@ export function AppointmentQueue() {
   const [cancelReason, setCancelReason] = useState("")
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [cancelBusy, setCancelBusy] = useState(false)
+  const [prescriptionIssueTarget, setPrescriptionIssueTarget] =
+    useState<Appointment | null>(null)
+  const [prescriptionViewId, setPrescriptionViewId] = useState<string | null>(
+    null
+  )
 
   const handleTransitionConfirm = async () => {
     if (!transitionTarget) return
@@ -518,6 +527,32 @@ export function AppointmentQueue() {
                             <Eye />
                             Details
                           </Button>
+                          {appointment.prescription ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setPrescriptionViewId(
+                                  appointment.prescription?.id ?? null
+                                )
+                              }
+                            >
+                              <FileText />
+                              View Rx
+                            </Button>
+                          ) : appointment.status === "in-progress" ||
+                            appointment.status === "completed" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setPrescriptionIssueTarget(appointment)
+                              }
+                            >
+                              <FilePlus2 />
+                              Prescribe
+                            </Button>
+                          ) : null}
                           {appointment.status === "pending" ? (
                             <Button
                               size="sm"
@@ -742,6 +777,30 @@ export function AppointmentQueue() {
                 <Button variant="outline" onClick={() => setDetailTarget(null)}>
                   Close
                 </Button>
+                {detailTarget.prescription ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const id = detailTarget.prescription?.id ?? null
+                      setDetailTarget(null)
+                      setPrescriptionViewId(id)
+                    }}
+                  >
+                    <FileText />
+                    View prescription
+                  </Button>
+                ) : detailTarget.status === "in-progress" ||
+                  detailTarget.status === "completed" ? (
+                  <Button
+                    onClick={() => {
+                      setPrescriptionIssueTarget(detailTarget)
+                      setDetailTarget(null)
+                    }}
+                  >
+                    <FilePlus2 />
+                    Issue prescription
+                  </Button>
+                ) : null}
               </DialogFooter>
             </>
           ) : null}
@@ -839,6 +898,22 @@ export function AppointmentQueue() {
         icon={transitionCopy?.icon}
         loading={transitionBusy}
         onConfirm={() => void handleTransitionConfirm()}
+      />
+
+      {prescriptionIssueTarget ? (
+        <PrescriptionIssueDialog
+          appointment={prescriptionIssueTarget}
+          onClose={() => setPrescriptionIssueTarget(null)}
+          onIssued={refresh}
+        />
+      ) : null}
+
+      <PrescriptionDetailDialog
+        open={Boolean(prescriptionViewId)}
+        onOpenChange={(open) => {
+          if (!open) setPrescriptionViewId(null)
+        }}
+        prescriptionId={prescriptionViewId}
       />
     </div>
   )
