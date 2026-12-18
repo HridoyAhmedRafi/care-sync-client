@@ -251,13 +251,18 @@ Repository state: CareSync client includes the custom brand design system, authe
   - `src/app/(protected)/dashboard/page.tsx`: patient workspace links to `/appointments`; approved operator alert links to slot management/queue; copy updated for real booking.
   - `src/app/(protected)/operator/page.tsx`: approved operator next steps link to slot management and appointment queue.
 - **Scope note**: no Stripe/payment UI, card data, paid status, receipts or payment history were added; Phase 7 can extend the existing appointment flows.
+- **Google OAuth social login (live credentials)**:
+  - Added `src/lib/auth-redirect.ts`: safe `next` path resolution (rejects protocol-relative/unsafe targets and falls back to `/dashboard`), auth page URL builder, and `readAuthErrorFromQuery()` that maps Better Auth/Google OAuth error codes (`access_denied`, state expiry, account-linking/email errors, etc.) to safe user-facing messages, strips `error`/`error_description` from the URL while preserving `next`, and never echoes raw query text.
+  - `src/components/auth/login-form.tsx` and `src/components/auth/register-form.tsx`: Google buttons stay disabled while the server provider flag loads (`Checking Google sign-in...`), then enable when `/api/v1/auth/providers` reports Google configured; social sign-in passes `callbackURL` using the safe `next` path and `errorCallbackURL` back to the current auth page (preserving `next`); cancelled/failed OAuth returns show a friendly Alert + toast (register Google button also gained a loading/redirecting state).
+  - After a successful Google sign-up, new users are created by the server as approved patients (`role: user`); existing email/password accounts link to Google (server trusted provider config). The app redirects to the safe `next` path or `/dashboard` per Better Auth `callbackURL`.
 
 ### Changed / created files (Phase 6)
 - `src/types/appointments.ts` (new)
 - `src/lib/appointments.ts` (new)
 - `src/lib/format.ts`, `src/components/shared/status-badge.tsx`
 - `src/components/catalog/doctor-booking.tsx` (new), `src/components/catalog/doctor-detail.tsx`
-- `src/components/auth/login-form.tsx`
+- `src/components/auth/login-form.tsx`, `src/components/auth/register-form.tsx`
+- `src/lib/auth-redirect.ts` (new)
 - `src/components/appointments/patient-appointments.tsx` (new)
 - `src/components/operator/slot-manager.tsx`, `src/components/operator/appointment-queue.tsx` (new)
 - `src/components/admin/admin-appointments.tsx` (new), `src/components/admin/admin-console.tsx`
@@ -270,6 +275,8 @@ Repository state: CareSync client includes the custom brand design system, authe
 ## Verification results
 
 ### Phase 6
+- **Google OAuth social login** — headless Chrome CDP test (`google-oauth-client-test.mjs`): **16/16 checks passed**, covering login/register Google buttons enabled when server reports Google configured, OAuth cancellation/error mapping (`access_denied`, state expiry) without echoing raw `error_description`, URL cleanup preserving `next`, safe `next` enforcement (protocol-relative `//evil.example.com` falls back to `/dashboard`), social sign-in request uses `provider: "google"` with `callbackURL` + `errorCallbackURL` preserving `next`, and generated Google authorize URL includes the configured client id, PKCE `S256`, `email profile openid` scope, and `redirect_uri=http://localhost:5000/api/auth/callback/google`.
+  - Note: Google Cloud Console still returns `redirect_uri_mismatch` for the live authorization request until `http://localhost:5000/api/auth/callback/google` is added under Authorized redirect URIs for the web client; the consent/callback round-trip requires that console setting (code side is verified).
 - `npm run lint` — passed (0 errors, 0 warnings).
 - `npx tsc --noEmit` — passed.
 - `npm run build` — passed; routes generated include `/appointments`, `/operator/slots`, `/operator/appointments`, `/admin?tab=appointments` (same `/admin` route) alongside existing public/auth/protected routes.
@@ -355,14 +362,14 @@ Repository state: CareSync client includes the custom brand design system, authe
 ## Pending tasks
 
 - Await approval for Phase 7 — payments (Stripe Checkout + webhooks), prescriptions, reviews, analytics/earnings, AI assistant. Do not start automatically.
-- Configure real Google OAuth credentials on the server and test the browser Google consent/callback flow end-to-end; register callback URL `http://localhost:5000/api/auth/callback/google` in Google Cloud Console for local dev.
+- Server now has real Google OAuth credentials in `.env` and reports `google: true`; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
 - Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
 - Motion/Framer Motion is still not installed; Phase 4/5 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
 - Add automated tests (no test framework configured yet) and production deployment config for Vercel (`NEXT_PUBLIC_API_URL` pointing to Render API URL).
 
 ## Known issues
 
-- Google login/signup buttons are disabled locally because the server reports Google OAuth is not configured (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` unset); full Google round-trip needs real credentials.
+- Google login/signup buttons are enabled locally (server reports `google: true` with real `.env` credentials; restart the server after changing `.env`). Google Cloud Console currently returns `redirect_uri_mismatch` until `http://localhost:5000/api/auth/callback/google` is registered under Authorized redirect URIs; full interactive consent/callback needs that console setting.
 - ImgBB uploads are configured locally (server `.env` has a non-empty `IMGBB_API_KEY`; `GET /api/v1/uploads/status` reports `configured: true` after restart). If the key is removed or the server is not restarted after changing `.env`, uploads return `503` with an unavailable message; image forms show the upload error inline and there is no manual URL fallback. Optional signup photo failures leave the account created and offer a retry on the success screen.
 - Public doctor/clinic pages depend on the Express API at `NEXT_PUBLIC_API_URL`; if the API is down they show error states with retry.
 - Protected pages are guarded client-side for UX; Express JWT/RBAC checks remain the security boundary. Do not rely on the Next.js layout guard alone for authorization.

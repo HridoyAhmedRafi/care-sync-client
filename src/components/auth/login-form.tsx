@@ -8,6 +8,11 @@ import { PasswordField } from "@/components/shared/password-field"
 import { Spinner } from "@/components/shared/loading-state"
 import { TextField } from "@/components/shared/text-field"
 import { clearAccessToken, fetchAuthProviders } from "@/lib/api"
+import {
+  buildAuthPageUrl,
+  getSafeNextPath,
+  readAuthErrorFromQuery,
+} from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
 import { AlertCircle, ArrowRight, Mail, ShieldCheck } from "lucide-react"
 import Link from "next/link"
@@ -17,15 +22,6 @@ import { toast } from "sonner"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function getSafeNextPath(): string {
-  if (typeof window === "undefined") return "/dashboard"
-  const next = new URLSearchParams(window.location.search).get("next")
-  if (next && next.startsWith("/") && !next.startsWith("//")) {
-    return next
-  }
-  return "/dashboard"
-}
-
 export function LoginForm() {
   const router = useRouter()
   const [email, setEmail] = useState("")
@@ -34,10 +30,19 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
 
   useEffect(() => {
     let active = true
+    const oauthError = readAuthErrorFromQuery()
+    if (oauthError) {
+      // The URL is cleaned on first read, so this intentionally does not use
+      // the `active` guard: StrictMode re-runs the effect after cleanup.
+      queueMicrotask(() => {
+        setError(oauthError)
+        toast.error("Google sign-in failed", { description: oauthError })
+      })
+    }
     fetchAuthProviders()
       .then((providers) => {
         if (active) setGoogleEnabled(providers.google)
@@ -101,9 +106,11 @@ export function LoginForm() {
     setError(null)
     setGoogleLoading(true)
     try {
+      const nextPath = getSafeNextPath()
       const { error: authError } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}${getSafeNextPath()}`,
+        callbackURL: `${window.location.origin}${nextPath}`,
+        errorCallbackURL: buildAuthPageUrl("/login", nextPath),
       })
       if (authError) {
         const message = authError.message ?? "Google sign-in failed. Please try again."
@@ -201,12 +208,12 @@ export function LoginForm() {
             size="lg"
             className="w-full"
             onClick={handleGoogleLogin}
-            disabled={googleLoading || !googleEnabled}
+            disabled={googleLoading || googleEnabled !== true}
           >
-            {googleLoading ? (
+            {googleLoading || googleEnabled === null ? (
               <>
                 <Spinner className="size-4" />
-                Redirecting to Google...
+                {googleLoading ? "Redirecting to Google..." : "Checking Google sign-in..."}
               </>
             ) : (
               <>
@@ -215,7 +222,7 @@ export function LoginForm() {
               </>
             )}
           </Button>
-          {!googleEnabled ? (
+          {googleEnabled === false ? (
             <p className="text-center text-xs leading-relaxed text-muted-foreground">
               Google sign-in is enabled automatically once the server has OAuth
               credentials configured.

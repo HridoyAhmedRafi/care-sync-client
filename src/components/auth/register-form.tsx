@@ -11,6 +11,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { ApiClientError, clearAccessToken, fetchAuthProviders } from "@/lib/api"
+import {
+  buildAuthPageUrl,
+  getSafeNextPath,
+  readAuthErrorFromQuery,
+} from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
 import { readFileAsDataUrl, uploadImageFile } from "@/lib/image-upload"
 import type { AccountType } from "@/types/auth"
@@ -94,11 +99,21 @@ export function RegisterForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [registered, setRegistered] = useState<RegisteredAccount | null>(null)
 
   useEffect(() => {
     let active = true
+    const oauthError = readAuthErrorFromQuery()
+    if (oauthError) {
+      // The URL is cleaned on first read, so this intentionally does not use
+      // the `active` guard: StrictMode re-runs the effect after cleanup.
+      queueMicrotask(() => {
+        setError(oauthError)
+        toast.error("Google sign-up failed", { description: oauthError })
+      })
+    }
     fetchAuthProviders()
       .then((providers) => {
         if (active) setGoogleEnabled(providers.google)
@@ -248,20 +263,25 @@ export function RegisterForm() {
 
   const handleGoogleSignUp = async () => {
     setError(null)
+    setGoogleLoading(true)
     try {
+      const nextPath = getSafeNextPath()
       const { error: authError } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: `${window.location.origin}${nextPath}`,
+        errorCallbackURL: buildAuthPageUrl("/register", nextPath),
       })
       if (authError) {
         const message = authError.message ?? "Google sign-up failed. Please try again."
         setError(message)
         toast.error("Google sign-up failed", { description: message })
+        setGoogleLoading(false)
       }
     } catch {
       const message = "Unable to start Google sign-up. Please try again."
       setError(message)
       toast.error("Connection problem", { description: message })
+      setGoogleLoading(false)
     }
   }
 
@@ -693,10 +713,19 @@ export function RegisterForm() {
             size="lg"
             className="w-full"
             onClick={handleGoogleSignUp}
-            disabled={!googleEnabled}
+            disabled={googleLoading || googleEnabled !== true}
           >
-            <GoogleIcon className="size-4.5" />
-            {googleEnabled ? "Sign up with Google" : "Google sign-up not configured"}
+            {googleLoading || googleEnabled === null ? (
+              <>
+                <Spinner className="size-4" />
+                {googleLoading ? "Redirecting to Google..." : "Checking Google sign-in..."}
+              </>
+            ) : (
+              <>
+                <GoogleIcon className="size-4.5" />
+                {googleEnabled ? "Sign up with Google" : "Google sign-up not configured"}
+              </>
+            )}
           </Button>
           <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
             Google sign-up creates a patient account. To register a clinic, use the form
