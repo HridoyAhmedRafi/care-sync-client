@@ -85,7 +85,8 @@ export function AnalyticsRangeFilter({
             <div>
               <p className="text-sm font-bold text-foreground">Date range</p>
               <p className="text-xs text-muted-foreground">
-                Presets resolve in UTC calendar days.
+                Presets resolve in UTC calendar days. This month and This year
+                include upcoming appointments in the current period.
               </p>
             </div>
           </div>

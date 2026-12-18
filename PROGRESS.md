@@ -331,6 +331,22 @@ Repository state: CareSync client includes the custom brand design system, authe
 - **Server companion** (`care-sync-server`): all four analytics controller handlers now send `Cache-Control: no-store`; aggregation logic and response shapes were unchanged because they were already live-query with no server cache.
 - **Verification**: see `Verification results` → `Analytics Refresh Bug Fix`.
 
+### Analytics Future-Dated Appointment Range Fix (post-Phase 9 follow-up)
+- **Local localhost re-investigation**: signed in as the real local `doctor@gmail.com` / `Dr. Karim` operator and inspected `/operator/analytics`, the API and MongoDB. The 5 appointments were all on UTC `2026-12-18`; the newer appointments created from the patient account were future slots on `2026-12-21`/`2026-12-22`. Every preset (`today`, `7d`, `30d`, `month`, `year`) ended at UTC today (`2026-12-18`) and therefore correctly returned `5`; the UI showed `5` matching the API. The focus/tab-switch request fired once, returned `200` with `Cache-Control: no-store`, was not served from disk cache, and the Console had no errors. The earlier focus-refresh fix was working; the remaining issue was date-range semantics, not a stale response.
+- **Root cause (backend range resolution + client default)**: `month` and `year` presets were resolved to end at UTC today (month-to-date/year-to-date), and both operator and admin analytics defaulted to `30d`. A newly booked appointment with a future `startAt` later in the current month/year was therefore outside the default and every preset window, so the API and UI stayed at the old count.
+- **Fix**:
+  - Server `care-sync-server/src/modules/analytics/analytics.range.ts`: `month` now resolves to the full UTC calendar month (`YYYY-MM-01` through the last day) and `year` to the full UTC calendar year (`YYYY-01-01` through `YYYY-12-31`). `today`, `7d` and `30d` remain trailing windows ending on the current UTC day.
+  - Client `operator-analytics.tsx` and `admin-analytics.tsx`: default range changed from `30d` to `month`, so the default view includes upcoming appointments later in the current month.
+  - `analytics-range-filter.tsx`: helper copy now states that This month and This year include upcoming appointments in the current period.
+- **Limitations**: analytics remains UTC-only (no per-user timezone selection); `today`, `7d` and `30d` intentionally still exclude future-dated appointments; appointments in a future month/year require selecting that period or a custom range; no new preset (e.g. Upcoming/All time) was added.
+- **Verification**: see `Verification results` → `Analytics Future-Dated Appointment Range Fix`.
+
+### Changed / created files (Analytics Future-Dated Appointment Range Fix)
+- `src/components/analytics/operator-analytics.tsx`
+- `src/components/analytics/admin-analytics.tsx`
+- `src/components/analytics/analytics-range-filter.tsx`
+- `PROGRESS.md`
+
 ### Changed / created files (Analytics Refresh Bug Fix)
 - `src/hooks/use-refresh-on-focus.ts` (new)
 - `src/components/analytics/operator-analytics.tsx`, `src/components/analytics/admin-analytics.tsx`, `src/lib/analytics.ts`
@@ -379,6 +395,15 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `PROGRESS.md`
 
 ## Verification results
+
+### Analytics Future-Dated Appointment Range Fix (post-Phase 9 follow-up)
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed.
+- Real local diagnostic (`local-refresh-diag.mjs`) against `localhost:3000/operator/analytics` signed in as `doctor@gmail.com` (`Dr. Karim`): API `today`/`7d`/`30d` returned `5` (all 5 appointments on UTC 2026-12-18), API `month` and `year` returned `12` (including the 7 future appointments on 2026-12-21/22, one of which was created from the patient account during the investigation); UI default `This month` showed `12` appointments, `3 of 12` completed (`25%`), `$250.00` revenue from 5 successful payments and statuses pending 5 / confirmed 2 / completed 3 / cancelled 2, matching the API; range showed Dec 1–31, 31 days; operator scope was `Dr. Karim`; synthetic focus+visibilitychange and real tab switch each triggered one `GET /api/v1/operator/analytics/overview?range=month` request; response was `200`, `Cache-Control: no-store`, `fromDiskCache: false`; Console errors/exceptions: none; custom Dec 1–31 returned `12` matching the API.
+- Headless Chrome (CDP) + live API/MongoDB harness (`analytics-refresh-verify.mjs`) — **45/45 checks passed**, covering the original refresh/status/revenue/navigation/admin/isolation cases plus the future-date regression: a future appointment inside the current month was excluded from `30d` (`7`) but included in `month` (`8`); the UI default `This month` showed the full-month range and `8`; a second future booking stayed at `8` until focus refresh then updated to `9`; completing the future appointment updated API completion rate to `33.33%` (`3 of 9`) and focus refresh updated the UI to `3 of 9` (`33.3%`) with matching status breakdown.
+- Regression: `phase9-client-test.mjs` **84/84 checks passed** (updated default-month/full-month/year expectations); server `phase9-server-test.mjs` **99/99 checks passed**; server `npx tsc --noEmit` and `npm run build` passed.
+- Test cleanup removed only temporary verification users/providers/slots/appointments/transactions; pre-existing data was untouched (latest harness baseline and post-cleanup counts both `user=6, providers=3, departments=6, appointments=12, transactions=5, reviews=1, slots=30, prescriptions=2`; the 12th appointment was the user's own future booking created from the patient account during the investigation). No Git commits or pushes were performed.
 
 ### Analytics Refresh Bug Fix (post-Phase 9)
 - `npm run lint` — passed (0 errors, 0 warnings).

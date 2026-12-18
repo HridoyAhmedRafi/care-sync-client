@@ -51,7 +51,7 @@ import {
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 
-const DEFAULT_QUERY: AnalyticsRangeQuery = { range: "30d" }
+const DEFAULT_QUERY: AnalyticsRangeQuery = { range: "month" }
 
 function OperatorAnalyticsSkeleton() {
   return (

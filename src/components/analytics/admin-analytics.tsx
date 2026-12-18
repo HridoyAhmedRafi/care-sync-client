@@ -77,7 +77,7 @@ import {
 import { useCallback, useEffect, useState } from "react"
 
 const PAGE_SIZE = 10
-const DEFAULT_QUERY: AnalyticsRangeQuery = { range: "30d" }
+const DEFAULT_QUERY: AnalyticsRangeQuery = { range: "month" }
 
 const PROVIDER_TYPE_OPTIONS: Array<{
   value: ProviderTypeFilter
