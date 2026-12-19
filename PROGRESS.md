@@ -46,6 +46,14 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `npm run lint` — passed; `npx tsc --noEmit` — passed; `npm run build` — passed.
 - No client test or browser-test suite is configured.
 
+### Patient payment history page
+- Added the patient-only dashboard navigation item and `/payment-history` route, reusing the existing authenticated `fetchMyTransactions` API integration, payment status filtering, server pagination, status badges, amount/date formatting, and receipt downloads.
+- Moved the history loading, empty, error/retry, and responsive table states out of the appointments page; appointment booking, payment, and cancellation behavior remains in place.
+- The existing server payment route requires an authenticated `user` role and queries transactions by the authenticated patient's ID; no API or server changes were needed.
+- `npm run lint` — passed; `npx tsc --noEmit` — passed; `npm run build` — passed and includes `/payment-history`.
+- Local production-server smoke check: `GET /payment-history` returned HTTP 200. No signed-in patient session was available for a live data/receipt check.
+- No client automated or browser test suite is configured.
+
 ## Completed tasks
 
 ### Phase 1

@@ -27,14 +27,6 @@ import {
 } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { ApiClientError } from "@/lib/api"
 import { cancelMyAppointment, fetchMyAppointments } from "@/lib/appointments"
 import {
@@ -48,11 +40,7 @@ import {
   formatTimeRange,
   getInitials,
 } from "@/lib/format"
-import {
-  createCheckoutSession,
-  downloadPaymentReceipt,
-  fetchMyTransactions,
-} from "@/lib/payments"
+import { createCheckoutSession } from "@/lib/payments"
 import type {
   Appointment,
   AppointmentScope,
@@ -60,10 +48,6 @@ import type {
   AppointmentStatusFilter,
 } from "@/types/appointments"
 import type { PaginationMeta } from "@/types/catalog"
-import type {
-  PaymentStatusFilter,
-  Transaction,
-} from "@/types/payments"
 import { cn } from "cn"
 import {
   Activity,
@@ -74,14 +58,12 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard,
-  Download,
   Eye,
   FileText,
   Inbox,
   MapPin,
   MessageSquareText,
   RefreshCw,
-  ReceiptText,
   Star,
   Stethoscope,
   UserX,
@@ -94,7 +76,6 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 const PAGE_SIZE = 9
-const HISTORY_PAGE_SIZE = 6
 
 const SCOPE_TABS: Array<{ value: AppointmentScope; label: string }> = [
   { value: "upcoming", label: "Upcoming" },
@@ -110,14 +91,6 @@ const STATUS_FILTERS: Array<{ value: AppointmentStatusFilter; label: string }> =
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
   { value: "no-show", label: "No-show" },
-]
-
-const PAYMENT_FILTERS: Array<{ value: PaymentStatusFilter; label: string }> = [
-  { value: "all", label: "All payment statuses" },
-  { value: "unpaid", label: "Unpaid" },
-  { value: "paid", label: "Paid" },
-  { value: "failed", label: "Failed" },
-  { value: "expired", label: "Expired" },
 ]
 
 function cancelledByLabel(value: Appointment["cancelledBy"]): string {
@@ -278,71 +251,6 @@ export function PatientAppointments() {
       })
       setPayingId(null)
       refresh()
-    }
-  }
-
-  const [historyStatus, setHistoryStatus] =
-    useState<PaymentStatusFilter>("all")
-  const [historyPage, setHistoryPage] = useState(1)
-  const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [historyPagination, setHistoryPagination] = useState<PaginationMeta>({
-    total: 0,
-    page: 1,
-    pageSize: HISTORY_PAGE_SIZE,
-    totalPages: 0,
-  })
-  const [historyLoadedKey, setHistoryLoadedKey] = useState<string | null>(null)
-  const [historyError, setHistoryError] = useState<string | null>(null)
-  const [downloadingId, setDownloadingId] = useState<string | null>(null)
-
-  const historyRequestKey = `${historyStatus}|${historyPage}|${reloadKey}`
-  const historyLoading = historyLoadedKey !== historyRequestKey
-
-  useEffect(() => {
-    let active = true
-    fetchMyTransactions({
-      status: historyStatus,
-      page: historyPage,
-      pageSize: HISTORY_PAGE_SIZE,
-    })
-      .then((data) => {
-        if (!active) return
-        setTransactions(data.transactions)
-        setHistoryPagination(data.pagination)
-        setHistoryError(null)
-        setHistoryLoadedKey(historyRequestKey)
-      })
-      .catch((err) => {
-        if (!active) return
-        setTransactions([])
-        setHistoryError(
-          err instanceof ApiClientError
-            ? err.message
-            : "Unable to load your payment history."
-        )
-        setHistoryLoadedKey(historyRequestKey)
-      })
-    return () => {
-      active = false
-    }
-  }, [historyStatus, historyPage, reloadKey, historyRequestKey])
-
-  const handleDownloadReceipt = async (transaction: Transaction) => {
-    setDownloadingId(transaction.id)
-    try {
-      await downloadPaymentReceipt(transaction.id, transaction.code)
-      toast.success("Receipt downloaded", {
-        description: `${transaction.code} receipt was saved to your device.`,
-      })
-    } catch (err) {
-      toast.error("Unable to download receipt", {
-        description:
-          err instanceof ApiClientError
-            ? err.message
-            : "Please try again in a moment.",
-      })
-    } finally {
-      setDownloadingId(null)
     }
   }
 
@@ -638,7 +546,7 @@ export function PatientAppointments() {
                     </div>
                     <p className="mt-1.5 leading-relaxed text-muted-foreground">
                       {appointment.paymentStatus === "paid"
-                        ? `Payment confirmed${appointment.paidAt ? ` on ${formatDateTime(appointment.paidAt)}` : ""}. A receipt is available in your payment history below.`
+                        ? `Payment confirmed${appointment.paidAt ? ` on ${formatDateTime(appointment.paidAt)}` : ""}. A receipt is available in Payment History.`
                         : appointment.paymentStatus === "expired"
                           ? "The 15-minute payment window expired and the appointment was cancelled automatically. The slot was released."
                           : appointment.paymentStatus === "failed"
@@ -762,173 +670,6 @@ export function PatientAppointments() {
           />
         </>
       )}
-
-      {/* Payment history */}
-      <Card className="rounded-3xl">
-        <CardHeader className="gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1">
-              <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
-                <ReceiptText className="size-4.5 text-primary" />
-                Payment history
-              </h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Review every payment attempt for your appointments. Receipts are
-                available once Stripe has verified a payment as successful.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="patient-payment-history-status"
-                  className="sr-only"
-                >
-                  Payment status
-                </label>
-                <Select
-                  id="patient-payment-history-status"
-                  value={historyStatus}
-                  aria-label="Filter payment history by status"
-                  onChange={(event) => {
-                    setHistoryStatus(event.target.value as PaymentStatusFilter)
-                    setHistoryPage(1)
-                  }}
-                >
-                  {PAYMENT_FILTERS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={refresh}
-                disabled={historyLoading || loading}
-              >
-                <RefreshCw className={cn(historyLoading && "animate-spin")} />
-                Refresh
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {historyLoading ? (
-            <div
-              className="space-y-3"
-              role="status"
-              aria-label="Loading payment history"
-            >
-              {[1, 2, 3].map((item) => (
-                <Skeleton key={item} className="h-14 rounded-xl" />
-              ))}
-            </div>
-          ) : historyError ? (
-            <ErrorState
-              title="Unable to load payment history"
-              message={historyError}
-              onRetry={() => {
-                setHistoryError(null)
-                setReloadKey((value) => value + 1)
-              }}
-            />
-          ) : transactions.length === 0 ? (
-            <EmptyState
-              icon={ReceiptText}
-              title="No payment records yet"
-              description="Payment attempts and receipts for your appointments will appear here."
-            />
-          ) : (
-            <div className="space-y-4">
-              <div className="overflow-x-auto">
-                <Table className="min-w-[760px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Transaction</TableHead>
-                      <TableHead>Appointment</TableHead>
-                      <TableHead>Provider</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Receipt</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactions.map((transaction) => (
-                      <TableRow key={transaction.id}>
-                        <TableCell>
-                          <p className="font-mono text-xs font-bold tracking-wide text-primary-strong">
-                            {transaction.code}
-                          </p>
-                          {transaction.failureReason ? (
-                            <p className="mt-0.5 text-[11px] text-destructive">
-                              {transaction.failureReason}
-                            </p>
-                          ) : null}
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-mono text-xs font-semibold text-foreground">
-                            {transaction.appointmentCode}
-                          </p>
-                        </TableCell>
-                        <TableCell className="text-sm text-foreground">
-                          {transaction.providerName}
-                        </TableCell>
-                        <TableCell className="text-sm font-semibold text-foreground">
-                          {formatPaymentAmount(
-                            transaction.amount,
-                            transaction.currency
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {formatDateTime(
-                            transaction.paidAt ?? transaction.createdAt
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <PaymentStatusBadge status={transaction.status} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {transaction.status === "paid" ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                void handleDownloadReceipt(transaction)
-                              }
-                              disabled={downloadingId === transaction.id}
-                            >
-                              {downloadingId === transaction.id ? (
-                                <RefreshCw className="animate-spin" />
-                              ) : (
-                                <Download />
-                              )}
-                              Receipt
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <Pagination
-                pagination={historyPagination}
-                onPageChange={(nextPage) => {
-                  setHistoryPage(nextPage)
-                  window.scrollTo({ top: 0, behavior: "smooth" })
-                }}
-                disabled={historyLoading}
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Detail dialog */}
       <Dialog

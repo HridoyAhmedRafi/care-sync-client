@@ -35,6 +35,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  ReceiptText,
   ShieldCheck,
   Stethoscope,
   UserRound,
@@ -58,6 +59,7 @@ type NavItemId =
   | "overview"
   | "account"
   | "appointments"
+  | "payment-history"
   | "prescriptions"
   | "doctors"
   | "clinics"
@@ -236,6 +238,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
           icon: CalendarDays,
         },
         {
+          id: "payment-history",
+          label: "Payment History",
+          href: "/payment-history",
+          icon: ReceiptText,
+        },
+        {
           id: "prescriptions",
           label: "My Prescriptions",
           href: "/prescriptions",
@@ -301,6 +309,9 @@ function getActiveItemId(
   }
   if (pathname === "/appointments") {
     return role === "user" ? "appointments" : null
+  }
+  if (pathname === "/payment-history") {
+    return role === "user" ? "payment-history" : null
   }
   if (
     pathname === "/prescriptions" ||
