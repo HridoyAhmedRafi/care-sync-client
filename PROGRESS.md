@@ -61,6 +61,11 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `npm run lint`, `npx tsc --noEmit`, and `npm run build` — passed. No client automated or signed-in browser test suite is configured.
 - The responsive table/card breakpoints and actions were verified by implementation and build; no signed-in appointment fixture was available for interactive viewport testing.
 
+### Patient prescriptions compact design and ordering
+- Replaced the patient prescriptions card grid with a compact table at tablet/desktop widths and compact cards on mobile. Doctor/clinic, issue date, appointment details, medicine names/count, diagnosis, and the existing View & print dialog action remain available.
+- The existing patient API call, loading/empty/error states, pagination, and prescription detail dialog are unchanged.
+- `npm run lint`, `npx tsc --noEmit`, and `npm run build` — passed. No client automated or signed-in browser test suite is configured.
+
 ## Completed tasks
 
 ### Phase 1

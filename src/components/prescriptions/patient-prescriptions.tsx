@@ -15,6 +15,14 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { ApiClientError } from "@/lib/api"
 import {
   CONSULTATION_MODE_LABELS,
@@ -41,26 +49,50 @@ const PAGE_SIZE = 6
 
 function PrescriptionsSkeleton() {
   return (
-    <div
-      className="grid gap-4 lg:grid-cols-2"
-      role="status"
-      aria-label="Loading prescriptions"
-    >
-      {[1, 2, 3, 4].map((item) => (
-        <div
-          key={item}
-          className="space-y-4 rounded-3xl border border-border/70 bg-card p-5"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <Skeleton className="h-5 w-28 rounded-full" />
-            <Skeleton className="h-5 w-24 rounded-full" />
+    <>
+      <div
+        className="hidden overflow-x-auto rounded-2xl border border-border/70 md:block"
+        role="status"
+        aria-label="Loading prescriptions"
+      >
+        <div className="min-w-[820px] space-y-3 p-4">
+          <div className="grid grid-cols-[1.2fr_0.7fr_1fr_1.2fr_1.2fr_104px] gap-3">
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <Skeleton key={item} className="h-4 w-20" />
+            ))}
           </div>
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-16 rounded-xl" />
-          <Skeleton className="ml-auto h-8 w-32 rounded-lg" />
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="grid grid-cols-[1.2fr_0.7fr_1fr_1.2fr_1.2fr_104px] items-center gap-3 border-t border-border/60 py-3"
+            >
+              <Skeleton className="h-10 w-40" />
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-10 w-32" />
+              <Skeleton className="h-10 w-32" />
+              <Skeleton className="h-8 w-24" />
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      </div>
+      <div
+        className="grid gap-3 md:hidden"
+        role="status"
+        aria-label="Loading prescriptions"
+      >
+        {[1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="space-y-3 rounded-2xl border border-border/70 bg-card p-4"
+          >
+            <Skeleton className="h-5 w-44" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-8 w-28" />
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -172,13 +204,115 @@ export function PatientPrescriptions() {
         />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="hidden overflow-x-auto rounded-2xl border border-border/70 bg-card md:block">
+            <Table className="min-w-[920px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[190px]">Doctor / clinic</TableHead>
+                  <TableHead className="w-[120px]">Prescription date</TableHead>
+                  <TableHead className="w-[165px]">Appointment</TableHead>
+                  <TableHead className="w-[190px]">Medicines</TableHead>
+                  <TableHead className="w-[190px]">Diagnosis</TableHead>
+                  <TableHead className="w-[130px] text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {prescriptions.map((prescription) => {
+                  const medicineNames = prescription.medicines
+                    .map((medicine) => medicine.name)
+                    .join(", ")
+                  return (
+                    <TableRow key={prescription.id}>
+                      <TableCell>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white">
+                            <Stethoscope className="size-4.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {prescription.doctorName}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {prescription.appointment?.clinicName ??
+                                "CareSync provider"}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                              {prescription.appointmentCode}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-foreground">
+                        {formatDate(prescription.issuedAt)}
+                      </TableCell>
+                      <TableCell>
+                        {prescription.appointment ? (
+                          <>
+                            <p className="text-sm font-semibold text-foreground">
+                              {formatDateOnly(
+                                prescription.appointment.date,
+                                { weekday: true }
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatTimeRange(
+                                prescription.appointment.startTime,
+                                prescription.appointment.endTime
+                              )}{" "}
+                              ·{" "}
+                              {
+                                CONSULTATION_MODE_LABELS[
+                                  prescription.appointment.mode
+                                ]
+                              }
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {prescription.appointmentCode}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-xs font-semibold text-foreground">
+                          {prescription.medicines.length} medicine
+                          {prescription.medicines.length === 1 ? "" : "s"}
+                        </p>
+                        <p
+                          className="line-clamp-2 text-xs text-muted-foreground"
+                          title={medicineNames}
+                        >
+                          {medicineNames || "No medicines listed"}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <p
+                          className="line-clamp-2 text-sm text-foreground"
+                          title={prescription.diagnosis}
+                        >
+                          {prescription.diagnosis}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          onClick={() => setViewId(prescription.id)}
+                        >
+                          <FileText />
+                          View &amp; print
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="grid gap-3 md:hidden">
             {prescriptions.map((prescription) => (
-              <Card
-                key={prescription.id}
-                className="flex h-full flex-col rounded-3xl"
-              >
-                <CardHeader className="gap-3 pb-0">
+              <Card key={prescription.id} className="rounded-2xl">
+                <CardHeader className="gap-3 p-4 pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge
                       variant="outline"
@@ -191,41 +325,36 @@ export function PatientPrescriptions() {
                       Prescription
                     </Badge>
                   </div>
-                  <div className="flex items-start gap-3">
-                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft">
-                      <Stethoscope className="size-5" />
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white">
+                      <Stethoscope className="size-4.5" />
                     </span>
                     <div className="min-w-0">
-                      <CardTitle className="truncate text-base">
+                      <CardTitle className="truncate text-sm">
                         {prescription.doctorName}
                       </CardTitle>
-                      <CardDescription className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <span>
-                          Issued {formatDate(prescription.issuedAt)}
-                        </span>
+                      <CardDescription className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                        <span>Issued {formatDate(prescription.issuedAt)}</span>
                         {prescription.appointment?.clinicName ? (
-                          <Badge variant="outline" className="font-medium">
-                            {prescription.appointment.clinicName}
-                          </Badge>
+                          <span>· {prescription.appointment.clinicName}</span>
                         ) : null}
                       </CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-4 pt-4">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl border border-border/60 bg-muted/25 px-3 py-2.5">
-                      <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                <CardContent className="space-y-3 p-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-xl bg-muted/30 px-3 py-2">
+                      <p className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                         <CalendarDays className="size-3.5 text-primary" />
                         Appointment
                       </p>
                       {prescription.appointment ? (
                         <>
-                          <p className="mt-1 text-sm font-semibold text-foreground">
-                            {formatDateOnly(
-                              prescription.appointment.date,
-                              { weekday: true }
-                            )}
+                          <p className="mt-1 text-xs font-semibold text-foreground">
+                            {formatDateOnly(prescription.appointment.date, {
+                              weekday: true,
+                            })}
                           </p>
                           <p className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock3 className="size-3" />
@@ -242,38 +371,36 @@ export function PatientPrescriptions() {
                           </p>
                         </>
                       ) : (
-                        <p className="mt-1 text-sm font-semibold text-foreground">
+                        <p className="mt-1 text-xs text-foreground">
                           {prescription.appointmentCode}
                         </p>
                       )}
                     </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/25 px-3 py-2.5">
-                      <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    <div className="rounded-xl bg-muted/30 px-3 py-2">
+                      <p className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                         <Pill className="size-3.5 text-primary" />
                         Medicines
                       </p>
-                      <p className="mt-1 text-sm font-semibold text-foreground">
+                      <p className="mt-1 text-xs font-semibold text-foreground">
                         {prescription.medicines.length} medicine
                         {prescription.medicines.length === 1 ? "" : "s"}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="line-clamp-2 text-xs text-muted-foreground">
                         {prescription.medicines
                           .map((medicine) => medicine.name)
                           .join(", ")}
                       </p>
                     </div>
                   </div>
-
-                  <div className="rounded-xl border border-border/60 bg-card px-3.5 py-3">
-                    <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                  <div className="rounded-xl bg-muted/30 px-3 py-2">
+                    <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                       Diagnosis
                     </p>
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-foreground">
+                    <p className="mt-1 line-clamp-2 text-sm text-foreground">
                       {prescription.diagnosis}
                     </p>
                   </div>
-
-                  <div className="mt-auto flex items-center justify-end border-t border-border/60 pt-4">
+                  <div className="flex justify-end border-t border-border/60 pt-3">
                     <Button
                       size="sm"
                       onClick={() => setViewId(prescription.id)}
