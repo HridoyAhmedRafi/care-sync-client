@@ -167,14 +167,12 @@ Vercel client variables. Those credentials belong on the API server.
   these requests; the API must be reachable and configured for the client
   origin.
 
-### Image upload note
+### Image uploads
 
 Images are uploaded through the authenticated API; the ImgBB credential stays
-server-side. The client accepts files up to 5 MiB and sends a base64 data URL as
-JSON. The current server JSON body limit is 1 MiB, so larger image payloads can
-be rejected by the API before reaching ImgBB. This is an existing client/server
-limit mismatch, not a Vercel setting; resolve it on the server or lower/compress
-the client upload size before relying on larger production uploads.
+server-side. The client and API accept images up to 5 MiB. The server applies an
+8 MiB JSON limit only to the authenticated image-upload route to accommodate
+base64 encoding; other JSON requests remain limited to 1 MiB.
 
 ### Manual deployment steps
 

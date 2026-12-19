@@ -6,7 +6,7 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 11 — Milestone 3 (Client Deployment Configuration Preparation) is complete. Await explicit approval before starting Milestone 4; no Milestone 4 work has begun.
+Phase 11 — Milestone 5 (Security Hardening & Final QA) is complete. The current checkout contains no GitHub Actions workflows; no CI changes were made as part of this milestone.
 
 Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience, Phase 7 payment UI, Phase 8 prescriptions & reviews, Phase 9 operator/admin analytics, and Phase 10: the patient-only `/ai-health-assistant` chat experience backed by the Express `POST /api/v1/ai/health-assistant` endpoint (Gemini server-side only, cautious general guidance, deterministic emergency alert, error/retry, suggested questions, real DB-backed department/doctor recommendation cards, plain-text rendering and no conversation persistence). Two pre-Phase 10 corrections remain intact: the operator appointment detail dialog shows informational payment status/amount/currency from stored appointment state, and the public navbar exposes Home, Find Specialists, Clinics & Departments, How It Works, Why CareSync and AI Health Assistant (now the working chat page). The Tailwind v4 PostCSS pipeline fix is complete and unchanged.
 
@@ -19,13 +19,23 @@ Repository state: CareSync client includes the custom brand design system, authe
 ### Phase 11 — Milestone 3: Client Deployment Configuration Preparation
 - Reviewed the Next.js App Router, package scripts, Tailwind/PostCSS pipeline, API base URL, Better Auth redirects, image uploads, and route-level fallbacks for Vercel compatibility.
 - Documented Vercel project settings, build command, production `NEXT_PUBLIC_API_URL`, CORS/OAuth setup, and manual deployment steps; no `vercel.json` is needed.
-- Identified the existing image upload size mismatch: the client accepts files up to 5 MiB, while the API JSON body limit is 1 MiB.
+- Identified the image upload size mismatch later resolved in Milestone 5: the client accepts files up to 5 MiB, while the API JSON body limit was 1 MiB.
 - `npm run lint` — passed in an isolated copy without environment files.
 - `npx --no-install tsc --noEmit` — passed in the isolated copy after Next generated route types.
 - `npm run build` — passed with the existing webpack script in the isolated copy; no `.env` or `.env.local` was included.
 - Production CSS check — passed; two non-empty CSS files were emitted (137,794 bytes total).
 - `git diff --check` — passed. No Vercel project was created and no deployment was performed.
-- Milestone 3 verification is complete. Await explicit approval before Milestone 4.
+- Milestone 3 verification is complete.
+
+### Phase 11 — Milestone 5: Security Hardening & Final QA
+- Reviewed client auth/session redirects, safe OAuth return paths, API token handling, route fallbacks, and server-side authorization boundaries. The security review reported no verified vulnerabilities.
+- Updated the client README to describe the server's corrected image upload limits.
+- Browser smoke checks: `/login`, `/register`, `/doctors`, and `/departments` returned HTTP 200; an invalid route returned the branded 404 with HTTP 404. Unauthenticated visits to protected dashboards, appointments, prescriptions, operator, admin, and payment routes redirected to `/login`.
+- Responsive smoke at a 390 px viewport found no horizontal overflow on the homepage and showed the mobile navigation control.
+- `npm run lint` — passed; `npx --no-install tsc --noEmit` — passed.
+- `npm run build` — passed in a tracked-files-only isolated copy without local environment files. The temporary build directory was removed.
+- No client test script or browser test suite is configured. Patient/operator/admin signed-in workflows, OAuth consent, payment completion, expired-session behavior, and network-disconnection recovery were not re-exercised because no authorized test account/session or isolated test data was provided.
+- No client application source changes were needed. No deployment was performed.
 
 ## Completed tasks
 
@@ -673,7 +683,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Phase 10 implementation and final live verification are complete. Phase 11 Milestones 1–3 are complete; await explicit approval before starting Milestone 4.
+- Phase 10 implementation and prior live verification are complete. Phase 11 Milestones 1, 3, and 5 are documented in this checkout; no Milestone 4 CI workflow is present. No further milestone was started during this task.
 - Pre-Phase 10 correction limitations: operator payment details are informational only and show the appointment consultation fee in the server-configured `PAYMENT_CURRENCY` (`usd`); payment statuses are limited to backend `unpaid`/`paid`/`failed`/`expired` (no `pending` state); payment info still requires an existing appointment and never gates status transitions.
 - Phase 9 limitations: date filters and displayed windows are UTC-only (no local timezone selector); custom ranges are capped at 366 inclusive days; admin snapshot metrics (users/providers/verification) are all-time and not date-filtered; charts are lightweight custom SVG bar charts (no line/pie charts, tooltips or chart library); no CSV/PDF export or scheduled reports; appointment, revenue and review metrics use distinct server date bases (`startAt`, paid `paidAt`, visible review `createdAt`), which the UI labels explicitly; operator analytics requires an approved active provider profile.
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
@@ -681,7 +691,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Google OAuth (server side): real credentials are configured in server `.env` and the client enables Google buttons; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
 - Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
 - Motion/Framer Motion is still not installed; Phase 4/5/7 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
-- No automated client test suite is configured. Vercel project creation, production API URL, and server-side CORS/OAuth domain settings remain manual setup.
+- No automated client test suite or checked-in CI workflow is configured. Vercel project creation, production API URL, and server-side CORS/OAuth domain settings remain manual setup.
 
 ## Known issues
 
@@ -737,7 +747,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Phase 11 Milestone 3 (Client Deployment Configuration Preparation) is complete and verified. Await explicit user approval before starting Milestone 4.
+Phase 11 Milestone 5 security review and available QA are complete. The signed-in workflows and manual production prerequisites listed above remain unverified; stop here as requested.
 
 ## Development notes for another AI coding agent
 
