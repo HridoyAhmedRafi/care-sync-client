@@ -35,6 +35,17 @@ export function LoginForm() {
   useEffect(() => {
     let active = true
     const oauthError = readAuthErrorFromQuery()
+    const reason =
+      typeof window !== "undefined"
+        ? new URL(window.location.href).searchParams.get("reason")
+        : null
+    if (reason === "session_expired") {
+      const message = "Your session has expired. Please sign in again."
+      queueMicrotask(() => {
+        setError(message)
+        toast.info("Session ended", { description: message })
+      })
+    }
     if (oauthError) {
       // The URL is cleaned on first read, so this intentionally does not use
       // the `active` guard: StrictMode re-runs the effect after cleanup.

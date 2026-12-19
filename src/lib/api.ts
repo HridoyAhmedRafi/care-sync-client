@@ -20,6 +20,14 @@ export class ApiClientError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = "caresync:session-expired";
+
+export function notifySessionExpired(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+  }
+}
+
 interface TokenCache {
   token: string;
   expiresAt: number;
@@ -130,6 +138,9 @@ export async function apiFetch<T>(
   const body = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
 
   if (!response.ok || !body?.success) {
+    if (response.status === 401) {
+      notifySessionExpired();
+    }
     throw new ApiClientError(
       response.status,
       body?.message ?? "Request failed.",

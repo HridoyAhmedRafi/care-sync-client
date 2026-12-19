@@ -639,6 +639,21 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Temporary verification users, accounts and sessions were cleaned up; no project data was retained by the temporary browser/API accounts.
 - No Phase 10 source bug required a fix; no new test file or refactor was added.
 
+### Global Error Handling & User-Friendly UI
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- Added a custom branded root `app/not-found.tsx` for invalid routes, with CareSync branding and links to Home and Find Specialists.
+- Added global and route-level Next.js fallbacks:
+  - `app/error.tsx` provides a friendly retry and home action.
+  - `app/global-error.tsx` provides a safe standalone fallback with retry and imports global styles.
+  - `app/loading.tsx` provides an app-level branded loading fallback.
+- Reused existing `LoadingState`, `ErrorState`, `EmptyState`, page skeletons and retry controls across data-heavy features.
+- API 401 responses now trigger a centralized protected-layout session-expired redirect to `/login?reason=session_expired&next=...`; the login screen displays a friendly session-ended message.
+- Network failures and API errors continue to use user-safe messages and Retry controls rather than raw exception text.
+- Live browser checks passed for invalid-route custom 404 rendering, AI network-disconnection Retry recovery, and session-expired login messaging.
+- Temporary verification accounts and auth records were cleaned up.
+- Known limitation: route-level `error.tsx` boundaries handle route rendering failures; server/API failures remain handled explicitly by existing data components and the centralized API envelope.
+
 ## Pending tasks
 
 - Phase 10 implementation and final live verification are complete; await explicit approval before starting Phase 11 or any other next-phase work.
