@@ -37,6 +37,10 @@ Repository state: CareSync client includes the custom brand design system, authe
 - No client test script or browser test suite is configured. Patient/operator/admin signed-in workflows, OAuth consent, payment completion, expired-session behavior, and network-disconnection recovery were not re-exercised because no authorized test account/session or isolated test data was provided.
 - No client application source changes were needed. No deployment was performed.
 
+### Vercel API integration verification
+- Confirmed the production client setting is the public API origin `https://care-sync-server-iota.vercel.app`; server CORS and Better Auth trusted origins use `CLIENT_URL`.
+- Live production checks completed during the server deployment correction: the client origin received the expected CORS response on API GET and OPTIONS requests, and Better Auth's session endpoint returned a credentialed response. No client source changes or dashboard changes were made.
+
 ## Completed tasks
 
 ### Phase 1
@@ -689,9 +693,9 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
 - Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
 - Google OAuth (server side): real credentials are configured in server `.env` and the client enables Google buttons; add `http://localhost:5000/api/auth/callback/google` (exact match) to Authorized redirect URIs in Google Cloud Console for local dev, then complete an interactive Google consent/callback test end-to-end.
-- Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); add the production key on Render and restart the server after any `.env` key change. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
+- Local server `IMGBB_API_KEY` is configured (upload status reports `configured: true` after server restart); production uploads require the key in the server Vercel project's environment. Real ImgBB uploads were exercised during the global image upload verification; if uploads are unconfigured, image forms show an unavailable error and block required provider image submission (no URL fallback).
 - Motion/Framer Motion is still not installed; Phase 4/5/7 animations use lightweight CSS keyframes/utilities. Add Motion only if a later phase needs advanced orchestration.
-- No automated client test suite or checked-in CI workflow is configured. Vercel project creation, production API URL, and server-side CORS/OAuth domain settings remain manual setup.
+- No automated client test suite or checked-in CI workflow is configured. Vercel project settings were not changed; the existing production API URL and server-side CORS integration were verified live.
 
 ## Known issues
 
@@ -742,7 +746,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Use Next.js App Router with Tailwind CSS v4 + shadcn (`base-nova`, `@base-ui/react`, `cn` package), Lucide, and CSS animations (Motion not installed yet).
 - Payments: Stripe Checkout + backend-verified webhooks only; never SSLCommerz; never trust client payment success. Client requires no Stripe keys; no secrets in client env or bundles.
 - AI calls go through backend only; API keys never exposed to client.
-- Deployment: Vercel for client, Render for server, MongoDB Atlas for database.
+- Deployment: Vercel for client and server, MongoDB Atlas for database.
 - Env vars: only `NEXT_PUBLIC_API_URL` in client `.env` (no secrets). Server secrets stay in `../care-sync-server/.env`. Never print or commit secret values.
 
 ## Next recommended task

@@ -141,6 +141,8 @@ public HTTPS **API origin**, for example `https://<api-domain>`. Use the API
 origin only: do not append `/api/v1`, `/api/auth`, or a path prefix. The client
 adds those paths itself and strips trailing slashes. This public value is
 embedded in the client bundle at build time; redeploy after changing it.
+The current production API origin is
+`https://care-sync-server-iota.vercel.app`.
 
 `NEXT_PUBLIC_API_URL` is the only environment variable read by client source.
 It is public configuration, not a secret. Do not add database URIs, Better
@@ -149,7 +151,8 @@ Vercel client variables. Those credentials belong on the API server.
 
 ### Authentication, OAuth, and API access
 
-- Set the server's `CLIENT_URL` to include the exact production Vercel origin.
+- Set the server's `CLIENT_URL` to include the exact production Vercel origin,
+  `https://care-sync-client-tawny.vercel.app`.
   The API must allow credentialed CORS requests from that origin and trust it
   for Better Auth. Add individual preview origins only if preview sign-in is
   needed.
