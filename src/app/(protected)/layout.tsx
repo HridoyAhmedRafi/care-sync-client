@@ -7,8 +7,48 @@ import {
 import { FullPageLoader } from "@/components/shared/loading-state";
 import { authClient } from "@/lib/auth-client";
 import { clearAccessToken, SESSION_EXPIRED_EVENT } from "@/lib/api";
+import type { Role } from "@/types/auth";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+
+const ROLE_HOME_PATH: Record<Role, string> = {
+  user: "/dashboard",
+  operator: "/operator",
+  admin: "/admin",
+};
+
+function isRole(value: unknown): value is Role {
+  return value === "user" || value === "operator" || value === "admin";
+}
+
+function matchesRoute(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+function canAccessDashboardRoute(pathname: string, role: Role): boolean {
+  if (pathname === "/dashboard" || pathname === "/profile") {
+    return true;
+  }
+
+  if (matchesRoute(pathname, "/operator")) {
+    return role === "operator";
+  }
+
+  if (matchesRoute(pathname, "/admin")) {
+    return role === "admin";
+  }
+
+  const patientRoutes = [
+    "/appointments",
+    "/payment-history",
+    "/payments",
+    "/prescriptions",
+  ];
+  return (
+    patientRoutes.some((route) => matchesRoute(pathname, route)) &&
+    role === "user"
+  );
+}
 
 export default function ProtectedLayout({
   children,
@@ -18,12 +58,26 @@ export default function ProtectedLayout({
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
   const pathname = usePathname();
+  const sessionRole: unknown = session?.user?.role;
+  const role = isRole(sessionRole) ? sessionRole : null;
+  const roleHomePath = role ? ROLE_HOME_PATH[role] : null;
+  const canAccessRoute =
+    role !== null && canAccessDashboardRoute(pathname, role);
 
   useEffect(() => {
-    if (!isPending && !session) {
-      router.replace("/login");
+    if (isPending) {
+      return;
     }
-  }, [isPending, session, router]);
+
+    if (!session || !roleHomePath) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!canAccessRoute) {
+      router.replace(roleHomePath);
+    }
+  }, [isPending, session, roleHomePath, canAccessRoute, router]);
 
   useEffect(() => {
     const handleSessionExpired = () => {
@@ -44,6 +98,10 @@ export default function ProtectedLayout({
 
   if (!session) {
     return null;
+  }
+
+  if (!roleHomePath || !canAccessRoute) {
+    return <FullPageLoader message="Checking your access..." />;
   }
 
   const user = session.user as DashboardUser;

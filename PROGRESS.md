@@ -50,6 +50,12 @@ Repository state: CareSync client includes the custom brand design system, authe
 - No client test script or browser test suite is configured. Patient/operator/admin signed-in workflows, OAuth consent, payment completion, expired-session behavior, and network-disconnection recovery were not re-exercised because no authorized test account/session or isolated test data was provided.
 - No client application source changes were needed. No deployment was performed.
 
+### Dashboard role route protection
+- The protected layout now validates the Better Auth session role before rendering Dashboard content. `/dashboard` and `/profile` remain shared; patient appointment/payment/prescription routes, `/operator/*`, and `/admin` are restricted to their respective roles.
+- Authenticated users sent to another role's route are redirected to their own Dashboard landing page. Missing or unknown roles are redirected to Login. Pending Operators retain access to `/operator` and its existing application-status guidance.
+- Backend authorization and public routes, including the AI Health Assistant page and its server-side patient-only API gate, are unchanged. No Next.js Proxy was added.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `git diff --check` — passed. No client test script or browser test suite is configured; the signed-in role matrix could not be exercised without authorized test sessions.
+
 ### Vercel API integration verification
 - Confirmed the production client setting is the public API origin `https://care-sync-server-iota.vercel.app`; server CORS and Better Auth trusted origins use `CLIENT_URL`.
 - Live production checks completed during the server deployment correction: the client origin received the expected CORS response on API GET and OPTIONS requests, and Better Auth's session endpoint returned a credentialed response. No client source changes or dashboard changes were made.
