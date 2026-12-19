@@ -433,7 +433,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
                       className={cn(
                         "flex flex-col items-center gap-0.5 rounded-2xl border px-2 py-3 text-center transition-all duration-200 outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                         active
-                          ? "border-transparent bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                          ? "border-transparent bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                           : hasAvailable
                             ? "border-primary/20 bg-card text-foreground hover:-translate-y-0.5 hover:border-primary/45 hover:bg-primary-soft/40"
                             : "border-border/60 bg-muted/30 text-muted-foreground hover:border-border hover:bg-muted/50"
@@ -715,7 +715,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
                       disabled={booking || sessionPending}
                     >
                       {booking ? (
-                        <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                        <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
                       ) : (
                         <CheckCircle2 />
                       )}

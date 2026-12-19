@@ -133,7 +133,7 @@ export function ClinicDetail({ id }: { id: string }) {
           <>
             <section className="relative overflow-hidden rounded-3xl bg-brand-deep text-white shadow-lift">
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary" />
+                <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep" />
                 <div className="absolute inset-0 bg-dots-soft opacity-15" />
                 <div className="absolute -top-20 -right-16 size-64 rounded-full bg-brand-sky/30 blur-3xl" />
                 <div className="absolute -bottom-24 -left-10 size-56 rounded-full bg-brand-coral/20 blur-3xl" />

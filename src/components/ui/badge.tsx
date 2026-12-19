@@ -23,7 +23,7 @@ const badgeVariants = cva(
         info:
           "border-info/25 bg-info/12 text-[color-mix(in_oklch,var(--info),black_18%)] dark:text-info",
         brand:
-          "border-transparent bg-gradient-to-r from-brand-teal to-primary-strong text-white shadow-xs",
+          "border-transparent bg-gradient-to-r from-brand-teal to-primary-strong text-white shadow-xs dark:text-brand-deep",
         ghost:
           "border-transparent hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "border-transparent text-primary underline-offset-4 hover:underline",

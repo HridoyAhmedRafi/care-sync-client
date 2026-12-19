@@ -60,9 +60,9 @@ function ResultShell({
 }) {
   const toneClasses =
     tone === "success"
-      ? "bg-emerald-500/12 text-emerald-700"
+      ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
       : tone === "warning"
-        ? "bg-amber-500/15 text-amber-700"
+        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
         : tone === "danger"
           ? "bg-destructive/12 text-destructive"
           : "bg-primary-soft text-primary-strong"

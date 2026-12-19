@@ -388,7 +388,7 @@ export default function HomePage() {
                 key={step.number}
                 className="relative rounded-3xl border border-border/70 bg-card p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30"
               >
-                <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-extrabold text-white shadow-glow">
+                <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-extrabold text-white shadow-glow dark:text-brand-deep">
                   {step.number}
                 </span>
                 <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
@@ -426,7 +426,7 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[2.5rem] bg-brand-deep p-7 text-white shadow-lift sm:p-10 lg:p-14">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary" />
+              <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep" />
               <div className="absolute inset-0 bg-dots-soft opacity-15" />
               <div className="absolute -top-24 -right-20 size-96 rounded-full bg-brand-sky/30 blur-3xl" />
               <div className="absolute -bottom-28 -left-16 size-80 rounded-full bg-brand-coral/25 blur-3xl" />

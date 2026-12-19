@@ -36,7 +36,7 @@ export function DoctorCard({ doctor }: { doctor: PublicProvider }) {
             {doctor.image ? (
               <AvatarImage src={doctor.image} alt={doctor.name} />
             ) : null}
-            <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong font-bold text-white">
+            <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong font-bold text-white dark:text-brand-deep">
               {getInitials(doctor.name)}
             </AvatarFallback>
           </Avatar>

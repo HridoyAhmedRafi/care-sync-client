@@ -700,7 +700,7 @@ export function OperatorProfileManager() {
       ) : (
         <section className="relative overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-br from-primary-soft/70 via-card to-card p-5 shadow-soft sm:p-6">
           <div className="flex items-start gap-4">
-            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow">
+            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow dark:text-brand-deep">
               <FileText className="size-5.5" />
             </span>
             <div>

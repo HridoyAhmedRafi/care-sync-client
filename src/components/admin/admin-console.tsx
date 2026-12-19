@@ -142,7 +142,7 @@ export function AdminConsole() {
                 className={cn(
                   "inline-flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
                   active
-                    ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                    ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                     : "bg-muted text-muted-foreground"
                 )}
               >

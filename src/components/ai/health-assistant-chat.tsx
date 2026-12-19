@@ -393,7 +393,7 @@ export function HealthAssistantChat() {
       <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary-soft/60 via-card to-card">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep">
               <Bot className="size-5" />
             </span>
             <div>
@@ -585,7 +585,7 @@ function MessageBubble({
           {user.image ? (
             <AvatarImage src={user.image} alt={user.name ?? "Patient"} />
           ) : null}
-          <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+          <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
             {getInitials(user.name)}
           </AvatarFallback>
         </Avatar>
@@ -610,7 +610,7 @@ function MessageBubble({
           "mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl shadow-soft",
           message.isEmergency
             ? "bg-destructive/12 text-destructive"
-            : "bg-gradient-to-br from-brand-teal to-primary-strong text-white",
+            : "bg-gradient-to-br from-brand-teal to-primary-strong text-white dark:text-brand-deep",
         )}
       >
         {message.isEmergency ? (
@@ -764,7 +764,7 @@ function ThinkingBubble() {
       aria-live="polite"
       data-chat-loading
     >
-      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft">
+      <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep">
         <Bot className="size-4.5" />
       </span>
       <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-md border border-border/70 bg-card px-4 py-3 text-sm text-muted-foreground shadow-2xs">

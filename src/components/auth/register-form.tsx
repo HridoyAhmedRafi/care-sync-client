@@ -352,7 +352,7 @@ export function RegisterForm() {
                 {registered.imageUrl ? (
                   <AvatarImage src={registered.imageUrl} alt={registered.name} />
                 ) : null}
-                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white">
+                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white dark:text-brand-deep">
                   {getInitials(registered.name)}
                 </AvatarFallback>
               </Avatar>
@@ -535,7 +535,7 @@ export function RegisterForm() {
                       className={cn(
                         "inline-flex size-10 items-center justify-center rounded-xl transition-colors",
                         selected
-                          ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow"
+                          ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow dark:text-brand-deep"
                           : "bg-muted text-muted-foreground group-hover:text-primary"
                       )}
                     >
@@ -686,7 +686,7 @@ export function RegisterForm() {
           <Button type="submit" size="lg" className="w-full" disabled={submitting}>
             {submitting ? (
               <>
-                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
                 {imageUploading
                   ? "Uploading your photo..."
                   : accountType === "doctor"

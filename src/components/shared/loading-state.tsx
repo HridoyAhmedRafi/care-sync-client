@@ -33,8 +33,8 @@ export function LoadingState({
     >
       <span className="relative inline-flex size-12 items-center justify-center">
         <span className="absolute inset-0 animate-pulse-ring rounded-full bg-primary/20" />
-        <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow">
-          <Spinner className="size-5 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+        <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-glow dark:text-brand-deep">
+          <Spinner className="size-5 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
         </span>
       </span>
       <p className="text-sm font-medium text-muted-foreground">{message}</p>

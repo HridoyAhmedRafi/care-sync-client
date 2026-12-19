@@ -56,7 +56,7 @@ export function AuthShell({
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-stretch lg:gap-12 lg:px-8 lg:py-10">
         <aside className="relative hidden min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] bg-brand-deep p-10 text-white shadow-lift lg:flex xl:p-12">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary" />
+            <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep" />
             <div className="absolute inset-0 bg-dots-soft opacity-20" />
             <div className="absolute -top-28 -right-24 size-96 rounded-full bg-brand-sky/30 blur-3xl" />
             <div className="absolute -bottom-32 -left-20 size-96 rounded-full bg-brand-coral/25 blur-3xl" />
@@ -151,7 +151,7 @@ export function AuthShell({
           <div className="relative mb-6 overflow-hidden rounded-3xl bg-brand-deep p-6 text-white shadow-lift lg:hidden">
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary"
+              className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep"
             />
             <div aria-hidden="true" className="absolute -top-16 -right-10 size-48 rounded-full bg-brand-sky/30 blur-3xl" />
             <div className="relative space-y-3">

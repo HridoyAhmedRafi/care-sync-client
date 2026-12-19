@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ThemeSelector } from "@/components/layout/theme-selector";
 import { clearAccessToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import type { Role } from "@/types/auth";
@@ -214,6 +215,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeSelector />
           {isPending ? (
             <div
               className="hidden items-center gap-2 sm:flex"
@@ -246,7 +248,7 @@ export function SiteHeader() {
                         alt={user.name ?? "Profile"}
                       />
                     ) : null}
-                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
                       {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -332,7 +334,7 @@ export function SiteHeader() {
                 {user.image ? (
                   <AvatarImage src={user.image} alt={user.name ?? "Profile"} />
                 ) : null}
-                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white">
+                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white dark:text-brand-deep">
                   {getInitials(user.name)}
                 </AvatarFallback>
               </Avatar>

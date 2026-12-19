@@ -124,10 +124,10 @@ function ProviderCard({
         <div className="flex items-start gap-3.5">
           <span
             className={cn(
-              "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl font-bold text-white shadow-soft",
+              "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl font-bold text-white shadow-soft dark:text-brand-deep",
               provider.providerType === "doctor"
                 ? "bg-gradient-to-br from-brand-teal to-primary-strong"
-                : "bg-gradient-to-br from-brand-deep to-primary"
+                : "bg-gradient-to-br from-brand-deep to-primary dark:to-brand-deep dark:text-white"
             )}
           >
             {provider.image ? (

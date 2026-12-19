@@ -326,7 +326,7 @@ export default function OperatorPage() {
                 {application.image ? (
                   <AvatarImage src={application.image} alt={application.name} />
                 ) : null}
-                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white">
+                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white dark:text-brand-deep">
                   {getInitials(application.name)}
                 </AvatarFallback>
               </Avatar>

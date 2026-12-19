@@ -32,7 +32,7 @@ export function LogoMark({
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-brand-teal via-primary to-primary-strong text-white shadow-glow",
+        "relative inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-brand-teal via-primary to-primary-strong text-white shadow-glow dark:text-brand-deep",
         markSizes[size],
         className
       )}

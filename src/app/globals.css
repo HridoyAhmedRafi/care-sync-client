@@ -83,6 +83,7 @@
 
 :root {
     --radius: 0.875rem;
+    color-scheme: light;
 
     --background: oklch(0.985 0.007 178);
     --foreground: oklch(0.235 0.032 222);
@@ -141,6 +142,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --background: oklch(0.175 0.026 228);
     --foreground: oklch(0.96 0.012 180);
     --card: oklch(0.215 0.03 226);
@@ -190,7 +192,7 @@
 
     --brand-deep: oklch(0.14 0.026 230);
     --brand-teal: oklch(0.72 0.11 178);
-    --brand-mint: oklch(0.32 0.05 178);
+    --brand-mint: oklch(0.84 0.08 172);
     --brand-sky: oklch(0.66 0.1 232);
     --brand-coral: oklch(0.76 0.14 42);
     --brand-ink: oklch(0.1 0.02 230);

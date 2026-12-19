@@ -837,7 +837,7 @@ export function SlotManager() {
                     className={cn(
                       "flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-all outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                       scope === tab.value
-                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                         : "text-muted-foreground hover:bg-card hover:text-foreground"
                     )}
                   >
@@ -1191,7 +1191,7 @@ export function SlotManager() {
                 </Button>
                 <Button onClick={() => void handleSubmitForm()} disabled={formBusy}>
                   {formBusy ? (
-                    <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                    <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
                   ) : editTarget ? (
                     <Pencil />
                   ) : (
@@ -1264,7 +1264,7 @@ export function SlotManager() {
                           className={cn(
                             "min-w-12 rounded-xl border px-3 py-2 text-xs font-semibold transition-all outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:opacity-60",
                             active
-                              ? "border-transparent bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                              ? "border-transparent bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                               : "border-border/70 bg-card text-muted-foreground hover:border-primary/35 hover:bg-primary-soft/40 hover:text-foreground"
                           )}
                         >
@@ -1395,7 +1395,7 @@ export function SlotManager() {
                   }
                 >
                   {bulkBusy ? (
-                    <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                    <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
                   ) : (
                     <Layers />
                   )}

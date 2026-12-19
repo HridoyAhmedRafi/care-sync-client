@@ -17,7 +17,7 @@ import Link from "next/link"
 export function ClinicCard({ clinic }: { clinic: PublicProvider }) {
   return (
     <Card className="group flex h-full flex-col rounded-3xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift">
-      <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-brand-deep via-primary-strong to-primary">
+      <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep">
         {clinic.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

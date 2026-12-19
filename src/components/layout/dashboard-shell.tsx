@@ -6,6 +6,7 @@ import { RoleBadge } from "@/components/shared/status-badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ThemeSelector } from "@/components/layout/theme-selector"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -376,7 +377,7 @@ function SidebarContent({
       <div className="px-4 pt-5">
         <div className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary-soft/85 via-card to-card p-3.5 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep">
               <ShieldCheck className="size-4.5" />
             </span>
             <div className="min-w-0">
@@ -428,7 +429,7 @@ function SidebarContent({
                       className={cn(
                         "inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-200",
                         active
-                          ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                          ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                           : "bg-muted/70 text-muted-foreground group-hover:bg-card group-hover:text-primary-strong"
                       )}
                     >
@@ -450,7 +451,7 @@ function SidebarContent({
               {user.image ? (
                 <AvatarImage src={user.image} alt={user.name ?? "Profile"} />
               ) : null}
-              <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+              <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
                 {getInitials(user.name)}
               </AvatarFallback>
             </Avatar>
@@ -618,6 +619,7 @@ function DashboardShellContent({
             </div>
 
             <div className="flex items-center gap-2">
+              <ThemeSelector />
               {role === "operator" && user.approvalStatus === "pending" ? (
                 <Badge variant="warning" className="hidden md:inline-flex">
                   Pending approval
@@ -638,7 +640,7 @@ function DashboardShellContent({
                     {user.image ? (
                       <AvatarImage src={user.image} alt={user.name ?? "Profile"} />
                     ) : null}
-                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+                    <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
                       {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>

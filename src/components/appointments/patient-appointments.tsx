@@ -165,8 +165,8 @@ function AppointmentProviderSummary({
         className={cn(
           "inline-flex size-10 shrink-0 items-center justify-center rounded-xl font-bold text-white",
           appointment.provider.providerType === "doctor"
-            ? "bg-gradient-to-br from-brand-teal to-primary-strong"
-            : "bg-gradient-to-br from-brand-deep to-primary"
+            ? "bg-gradient-to-br from-brand-teal to-primary-strong dark:text-brand-deep"
+            : "bg-gradient-to-br from-brand-deep to-primary dark:to-brand-deep"
         )}
       >
         {appointment.provider.image ? (
@@ -252,7 +252,7 @@ function AppointmentPaymentSummary({
       {appointment.paymentStatus === "unpaid" &&
       remainingMs !== null &&
       !deadlinePassed ? (
-        <p className="font-mono text-[11px] font-semibold text-amber-700">
+        <p className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
           Pay within {formatCountdown(remainingMs)}
         </p>
       ) : null}
@@ -525,7 +525,7 @@ export function PatientAppointments() {
                     className={cn(
                       "flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-all outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                       scope === tab.value
-                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                         : "text-muted-foreground hover:bg-card hover:text-foreground"
                     )}
                   >

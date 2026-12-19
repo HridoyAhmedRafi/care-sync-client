@@ -156,7 +156,7 @@ export function DoctorReviews({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <Avatar className="size-9">
-                        <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+                        <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
                           {getInitials(review.reviewerName)}
                         </AvatarFallback>
                       </Avatar>

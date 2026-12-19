@@ -90,7 +90,7 @@ export function ImageUploadField({
           ) : null}
           <AvatarFallback
             className={cn(
-              "bg-gradient-to-br from-brand-teal to-primary-strong font-bold text-white",
+              "bg-gradient-to-br from-brand-teal to-primary-strong font-bold text-white dark:text-brand-deep",
               shape === "rounded" && "rounded-2xl"
             )}
           >

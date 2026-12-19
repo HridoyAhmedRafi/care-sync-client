@@ -179,7 +179,7 @@ export function OperatorAnalytics() {
           <Card className="rounded-3xl border-primary/15 bg-gradient-to-br from-primary-soft/60 via-card to-card">
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep">
                   <Activity className="size-5" />
                 </span>
                 <div>

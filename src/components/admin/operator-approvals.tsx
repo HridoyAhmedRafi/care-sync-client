@@ -378,7 +378,7 @@ export function OperatorApprovals() {
                                 {operator.image ? (
                                   <AvatarImage src={operator.image} alt={operator.name} />
                                 ) : null}
-                                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+                                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
                                   {getInitials(operator.name)}
                                 </AvatarFallback>
                               </Avatar>
@@ -420,7 +420,7 @@ export function OperatorApprovals() {
                           {operator.image ? (
                             <AvatarImage src={operator.image} alt={operator.name} />
                           ) : null}
-                          <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white">
+                          <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white dark:text-brand-deep">
                             {getInitials(operator.name)}
                           </AvatarFallback>
                         </Avatar>

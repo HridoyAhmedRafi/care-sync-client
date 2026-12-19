@@ -177,7 +177,7 @@ function PatientCell({ appointment }: { appointment: Appointment }) {
     <div className="flex items-center gap-2.5">
       <Avatar className="size-9">
         {patient.image ? <AvatarImage src={patient.image} alt={patient.name} /> : null}
-        <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
+        <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white dark:text-brand-deep">
           {getInitials(patient.name)}
         </AvatarFallback>
       </Avatar>
@@ -393,7 +393,7 @@ export function AppointmentQueue() {
                     className={cn(
                       "flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-all outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                       scope === tab.value
-                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft"
+                        ? "bg-gradient-to-br from-brand-teal to-primary-strong text-white shadow-soft dark:text-brand-deep"
                         : "text-muted-foreground hover:bg-card hover:text-foreground"
                     )}
                   >

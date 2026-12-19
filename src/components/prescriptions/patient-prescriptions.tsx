@@ -225,7 +225,7 @@ export function PatientPrescriptions() {
                     <TableRow key={prescription.id}>
                       <TableCell>
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white">
+                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white dark:text-brand-deep">
                             <Stethoscope className="size-4.5" />
                           </span>
                           <div className="min-w-0">
@@ -326,7 +326,7 @@ export function PatientPrescriptions() {
                     </Badge>
                   </div>
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-teal to-primary-strong text-white dark:text-brand-deep">
                       <Stethoscope className="size-4.5" />
                     </span>
                     <div className="min-w-0">

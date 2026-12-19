@@ -196,7 +196,7 @@ export function LoginForm() {
           <Button type="submit" size="lg" className="mt-1 w-full" disabled={submitting}>
             {submitting ? (
               <>
-                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white" />
+                <Spinner className="size-4 [&>span:first-child]:border-white/25 [&>span:last-child]:border-t-white dark:[&>span:first-child]:border-brand-deep/25 dark:[&>span:last-child]:border-t-brand-deep" />
                 Signing in...
               </>
             ) : (

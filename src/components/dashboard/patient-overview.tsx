@@ -256,7 +256,7 @@ export function PatientOverview() {
         className="relative overflow-hidden rounded-3xl bg-brand-deep p-5 text-white shadow-lift sm:p-6"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary" />
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep" />
           <div className="absolute -top-20 right-8 size-56 rounded-full bg-brand-sky/20 blur-3xl" />
         </div>
         <div className="relative flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
