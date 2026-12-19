@@ -735,7 +735,7 @@ export function PatientAppointments() {
                       <Eye />
                       View details
                     </Button>
-                    {appointment.canCancel ? (
+                    {appointment.status === "pending" && appointment.canCancel ? (
                       <Button
                         variant="destructive"
                         size="sm"
@@ -1096,7 +1096,7 @@ export function PatientAppointments() {
                       : "Write review"}
                   </Button>
                 ) : null}
-                {detailTarget.canCancel ? (
+                {detailTarget.status === "pending" && detailTarget.canCancel ? (
                   <Button
                     variant="destructive"
                     onClick={() => {

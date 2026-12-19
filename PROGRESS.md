@@ -41,6 +41,11 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Confirmed the production client setting is the public API origin `https://care-sync-server-iota.vercel.app`; server CORS and Better Auth trusted origins use `CLIENT_URL`.
 - Live production checks completed during the server deployment correction: the client origin received the expected CORS response on API GET and OPTIONS requests, and Better Auth's session endpoint returned a credentialed response. No client source changes or dashboard changes were made.
 
+### Patient appointment cancellation correction
+- The patient appointment list and detail dialog show the Cancel action only for `pending` appointments with server-provided `canCancel: true`; every other status hides the action.
+- `npm run lint` — passed; `npx tsc --noEmit` — passed; `npm run build` — passed.
+- No client test or browser-test suite is configured.
+
 ## Completed tasks
 
 ### Phase 1
