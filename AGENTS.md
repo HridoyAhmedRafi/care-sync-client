@@ -32,7 +32,7 @@ Early-stage Next.js 16 App Router app (TypeScript, Tailwind v4, shadcn `base-nov
 ## Layout & styling
 
 - Source lives in `src/` (`app/`, `components/`, `lib/`); `@/*` aliases to `src/*`.
-- Tailwind v4 is wired through `next.config.ts` via the Turbopack loader `@tailwindcss/turbopack` for `*.css` — there is no PostCSS or `tailwind.config.*` file. Global CSS is `src/app/globals.css` (`@import "tailwindcss"`, `tw-animate-css`, `shadcn/tailwind.css`; tokens in `:root` / `.dark` / `@theme inline`).
+- Tailwind v4 is wired through PostCSS (`postcss.config.mjs` + `@tailwindcss/postcss`), which works with both Turbopack and webpack; there is no `tailwind.config.*` file. Global CSS is `src/app/globals.css` (`@import "tailwindcss"`, `tw-animate-css`, `shadcn/tailwind.css`; tokens in `:root` / `.dark` / `@theme inline`).
 - React Compiler is enabled (`reactCompiler: true`).
 - shadcn config (`components.json`): style `base-nova`, RSC, lucide icons, aliases `@/components/ui`, `@/lib`, `@/hooks`. Generated UI components use `@base-ui/react` primitives (not Radix) and import `cn` from the `cn` npm package; `src/lib/utils.ts` only re-exports `cn` from `"cn"`. Add UI components with `npx shadcn add <name>` instead of hand-rolling.
 

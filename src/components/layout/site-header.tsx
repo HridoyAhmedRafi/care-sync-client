@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { Logo } from "@/components/brand/logo"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Logo } from "@/components/brand/logo";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,12 +11,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { clearAccessToken } from "@/lib/api"
-import { authClient } from "@/lib/auth-client"
-import type { Role } from "@/types/auth"
-import { cn } from "cn"
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { clearAccessToken } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import type { Role } from "@/types/auth";
+import { cn } from "cn";
 import {
   ArrowRight,
   Building2,
@@ -29,97 +29,104 @@ import {
   Sparkles,
   X,
   type LucideIcon,
-} from "lucide-react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useState } from "react"
-import { toast } from "sonner"
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface SessionUser {
-  name?: string
-  email?: string
-  image?: string | null
-  role?: Role
-  approvalStatus?: string
+  name?: string;
+  email?: string;
+  image?: string | null;
+  role?: Role;
+  approvalStatus?: string;
 }
 
 interface NavLink {
-  href: string
-  label: string
-  icon?: LucideIcon
+  href: string;
+  label: string;
+  icon?: LucideIcon;
 }
 
 interface CareNavLink extends NavLink {
-  icon: LucideIcon
+  icon: LucideIcon;
 }
 
 const primaryLinks: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/doctors", label: "Find Specialists" },
-]
+];
 
 const clinicDepartmentLinks: CareNavLink[] = [
   { href: "/clinics", label: "Clinics", icon: Building2 },
   { href: "/departments", label: "Departments", icon: LayoutGrid },
-]
+];
 
 const publicLinks: NavLink[] = [
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/#why", label: "Why CareSync" },
-  { href: "/ai-health-assistant", label: "AI Health Assistant", icon: Sparkles },
-]
+  {
+    href: "/ai-health-assistant",
+    label: "AI Health Assistant",
+    icon: Sparkles,
+  },
+];
 
 function isLinkActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/"
-  if (href.includes("#")) return false
-  return pathname === href || pathname.startsWith(`${href}/`)
+  if (href === "/") return pathname === "/";
+  if (href.includes("#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function getInitials(name?: string) {
-  if (!name) return "CS"
-  const parts = name.trim().split(/\s+/).slice(0, 2)
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "CS"
+  if (!name) return "CS";
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "CS";
 }
 
 export function SiteHeader() {
-  const { data: session, isPending } = authClient.useSession()
-  const router = useRouter()
-  const pathname = usePathname()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [signingOut, setSigningOut] = useState(false)
+  const { data: session, isPending } = authClient.useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
-  const user = session?.user as SessionUser | undefined
-  const role: Role = user?.role ?? "user"
+  const user = session?.user as SessionUser | undefined;
+  const role: Role = user?.role ?? "user";
   const careLinksActive = clinicDepartmentLinks.some((link) =>
-    isLinkActive(pathname, link.href)
-  )
+    isLinkActive(pathname, link.href),
+  );
 
   const handleSignOut = async () => {
-    setSigningOut(true)
-    setMobileOpen(false)
+    setSigningOut(true);
+    setMobileOpen(false);
     try {
-      await authClient.signOut()
-      clearAccessToken()
-      toast.success("Signed out securely")
-      router.push("/")
-      router.refresh()
+      await authClient.signOut();
+      clearAccessToken();
+      toast.success("Signed out securely");
+      router.push("/");
+      router.refresh();
     } catch {
       toast.error("Unable to sign out", {
         description: "Please check your connection and try again.",
-      })
+      });
     } finally {
-      setSigningOut(false)
+      setSigningOut(false);
     }
-  }
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Logo />
-          <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
+          <nav
+            className="hidden items-center gap-0.5 xl:flex"
+            aria-label="Main"
+          >
             {primaryLinks.map((link) => {
-              const active = isLinkActive(pathname, link.href)
+              const active = isLinkActive(pathname, link.href);
               return (
                 <Link
                   key={link.href}
@@ -128,13 +135,13 @@ export function SiteHeader() {
                     "rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                     active
                       ? "bg-primary-soft text-primary-strong"
-                      : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
+                      : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
                   {link.label}
                 </Link>
-              )
+              );
             })}
 
             <DropdownMenu>
@@ -146,7 +153,7 @@ export function SiteHeader() {
                       "inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/20 xl:px-3 xl:text-sm",
                       careLinksActive
                         ? "bg-primary-soft text-primary-strong"
-                        : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
+                        : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
                     )}
                     aria-label="Open Clinics and Departments menu"
                   />
@@ -157,12 +164,14 @@ export function SiteHeader() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Clinics &amp; Departments</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    Clinics &amp; Departments
+                  </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 {clinicDepartmentLinks.map((link) => {
-                  const Icon = link.icon
-                  const active = isLinkActive(pathname, link.href)
+                  const Icon = link.icon;
+                  const active = isLinkActive(pathname, link.href);
                   return (
                     <DropdownMenuItem
                       key={link.href}
@@ -176,14 +185,14 @@ export function SiteHeader() {
                       <Icon />
                       {link.label}
                     </DropdownMenuItem>
-                  )
+                  );
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
 
             {publicLinks.map((link) => {
-              const active = isLinkActive(pathname, link.href)
-              const Icon = link.icon
+              const active = isLinkActive(pathname, link.href);
+              const Icon = link.icon;
               return (
                 <Link
                   key={link.href}
@@ -192,21 +201,24 @@ export function SiteHeader() {
                     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                     active
                       ? "bg-primary-soft text-primary-strong"
-                      : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong"
+                      : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
                   {Icon ? <Icon className="size-3.5" /> : null}
                   {link.label}
                 </Link>
-              )
+              );
             })}
           </nav>
         </div>
 
         <div className="flex items-center gap-2">
           {isPending ? (
-            <div className="hidden items-center gap-2 sm:flex" aria-hidden="true">
+            <div
+              className="hidden items-center gap-2 sm:flex"
+              aria-hidden="true"
+            >
               <span className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
               <span className="h-9 w-28 animate-pulse rounded-xl bg-muted" />
             </div>
@@ -228,7 +240,12 @@ export function SiteHeader() {
                   }
                 >
                   <Avatar size="sm" className="size-8 after:border-white/40">
-                    {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
+                    {user.image ? (
+                      <AvatarImage
+                        src={user.image}
+                        alt={user.name ?? "Profile"}
+                      />
+                    ) : null}
                     <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-[11px] font-bold text-white">
                       {getInitials(user.name)}
                     </AvatarFallback>
@@ -295,7 +312,9 @@ export function SiteHeader() {
             onClick={() => setMobileOpen((open) => !open)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              mobileOpen ? "Close navigation menu" : "Open navigation menu"
+            }
           >
             {mobileOpen ? <X /> : <Menu />}
           </Button>
@@ -310,14 +329,20 @@ export function SiteHeader() {
           {user ? (
             <div className="mb-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-2xs">
               <Avatar className="size-10">
-                {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
+                {user.image ? (
+                  <AvatarImage src={user.image} alt={user.name ?? "Profile"} />
+                ) : null}
                 <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-xs font-bold text-white">
                   {getInitials(user.name)}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{user.name ?? "CareSync account"}</p>
-                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                <p className="truncate text-sm font-semibold">
+                  {user.name ?? "CareSync account"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
               </div>
               {role === "operator" && user.approvalStatus === "pending" ? (
                 <Badge variant="warning" className="ml-auto shrink-0">
@@ -329,7 +354,7 @@ export function SiteHeader() {
 
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {primaryLinks.map((link) => {
-              const active = isLinkActive(pathname, link.href)
+              const active = isLinkActive(pathname, link.href);
               return (
                 <Link
                   key={link.href}
@@ -340,12 +365,12 @@ export function SiteHeader() {
                     "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     active
                       ? "bg-primary-soft text-primary-strong"
-                      : "text-foreground/80 hover:bg-muted"
+                      : "text-foreground/80 hover:bg-muted",
                   )}
                 >
                   {link.label}
                 </Link>
-              )
+              );
             })}
 
             <div className="my-1 rounded-xl border border-border/60 bg-muted/20 p-1.5">
@@ -353,8 +378,8 @@ export function SiteHeader() {
                 Clinics &amp; Departments
               </p>
               {clinicDepartmentLinks.map((link) => {
-                const Icon = link.icon
-                const active = isLinkActive(pathname, link.href)
+                const Icon = link.icon;
+                const active = isLinkActive(pathname, link.href);
                 return (
                   <Link
                     key={link.href}
@@ -365,19 +390,19 @@ export function SiteHeader() {
                       "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
                       active
                         ? "bg-primary-soft text-primary-strong"
-                        : "text-foreground/80 hover:bg-muted"
+                        : "text-foreground/80 hover:bg-muted",
                     )}
                   >
                     <Icon className="size-4" />
                     {link.label}
                   </Link>
-                )
+                );
               })}
             </div>
 
             {publicLinks.map((link) => {
-              const active = isLinkActive(pathname, link.href)
-              const Icon = link.icon
+              const active = isLinkActive(pathname, link.href);
+              const Icon = link.icon;
               return (
                 <Link
                   key={link.href}
@@ -388,13 +413,13 @@ export function SiteHeader() {
                     "inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     active
                       ? "bg-primary-soft text-primary-strong"
-                      : "text-foreground/80 hover:bg-muted"
+                      : "text-foreground/80 hover:bg-muted",
                   )}
                 >
                   {Icon ? <Icon className="size-4" /> : null}
                   {link.label}
                 </Link>
-              )
+              );
             })}
           </nav>
 
@@ -405,7 +430,10 @@ export function SiteHeader() {
                   variant="outline"
                   nativeButton={false}
                   render={
-                    <Link href="/dashboard" onClick={() => setMobileOpen(false)} />
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                    />
                   }
                 >
                   <LayoutDashboard />
@@ -425,14 +453,21 @@ export function SiteHeader() {
                 <Button
                   variant="outline"
                   nativeButton={false}
-                  render={<Link href="/login" onClick={() => setMobileOpen(false)} />}
+                  render={
+                    <Link href="/login" onClick={() => setMobileOpen(false)} />
+                  }
                 >
                   <LogIn />
                   Sign in
                 </Button>
                 <Button
                   nativeButton={false}
-                  render={<Link href="/register" onClick={() => setMobileOpen(false)} />}
+                  render={
+                    <Link
+                      href="/register"
+                      onClick={() => setMobileOpen(false)}
+                    />
+                  }
                 >
                   Get started
                   <ArrowRight />
@@ -443,5 +478,5 @@ export function SiteHeader() {
         </div>
       ) : null}
     </header>
-  )
+  );
 }

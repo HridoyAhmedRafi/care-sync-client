@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Next.js client for CareSync, a healthcare appointment booking and telehealth platform. Separate repository from the Express API server (`../care-sync-server`); never create a monorepo or nest one repo inside the other. Stack: Next.js 16.5.3 (App Router), React 19.3.1, TypeScript, Tailwind CSS v4 (through the `@tailwindcss/turbopack` loader in `next.config.ts`), shadcn/ui `base-nova` style using `@base-ui/react` primitives, Lucide React, Better Auth client SDK (auth is owned by the Express backend). Motion/Framer Motion is planned but not installed yet.
+Next.js client for CareSync, a healthcare appointment booking and telehealth platform. Separate repository from the Express API server (`../care-sync-server`); never create a monorepo or nest one repo inside the other. Stack: Next.js 16.5.3 (App Router), React 19.3.1, TypeScript, Tailwind CSS v4 (through `@tailwindcss/postcss` in `postcss.config.mjs`), shadcn/ui `base-nova` style using `@base-ui/react` primitives, Lucide React, Better Auth client SDK (auth is owned by the Express backend). Motion/Framer Motion is planned but not installed yet.
 
 ## Current development phase
 
@@ -362,6 +362,24 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `src/app/(site)/ai-health-assistant/page.tsx` (new)
 - `PROGRESS.md`
 
+### Styling Fix - Tailwind v4 PostCSS Pipeline (post-Phase 9)
+- **Symptom**: pages rendered nearly like unstyled plain HTML with Tailwind utility classes absent, while dev/build appeared to succeed.
+- **Root cause**: Tailwind v4 was wired only through the Turbopack loader rule in `next.config.ts` (`@tailwindcss/turbopack` for `*.css`). When Next fell back to webpack on this machine, that loader did not run, so the emitted CSS contained uncompiled `@theme`, `@utility` and `@apply` rules (e.g. `90e01670b4af438d.css` 8,779 bytes and `f7fd56a23c2f01d1.css` 67,300 bytes, missing `.hidden`). Earlier local verification had masked this by manually overwriting `.next` CSS artifacts; that injection is no longer used or relied on.
+- **Fix**:
+  - Added `postcss.config.mjs` using Tailwind's standard PostCSS plugin: `@tailwindcss/postcss`.
+  - Removed the `turbopack.rules` Tailwind loader block from `next.config.ts` (kept `reactCompiler: true`); PostCSS now runs for both Turbopack and webpack.
+  - Replaced `@tailwindcss/turbopack` with exact `"@tailwindcss/postcss": "4.3.3"` in `package.json` / `package-lock.json` (matching installed `tailwindcss` `4.3.3`).
+  - Updated `AGENTS.md` styling notes and this file; `src/app/globals.css` and `src/app/layout.tsx` were not changed and their existing Tailwind imports/theme/custom utilities now compile normally.
+- **Scope**: no redesign, no component replacement/removal, no styling-system change, no new runtime dependencies, no `.env` edits, no Phase 10 work.
+- **Local environment limitation**: Windows Smart App Control blocks native Next/Turbopack binaries on this machine (`An Application Control policy has blocked this file`), so local dev/build verification used the existing `--webpack` + WASM workaround (`NEXT_TEST_WASM=1`, `NEXT_TEST_WASM_DIR=<repo>/node_modules/@next/swc-wasm-nodejs`, `@next/swc-wasm-nodejs@16.5.3` installed with `--no-save`). No npm scripts or project config were changed for this machine-specific issue; the PostCSS integration itself is bundler-agnostic.
+- **Verification**: see `Verification results` -> `Styling Fix - Tailwind v4 PostCSS Pipeline`.
+
+### Changed / created files (Styling Fix)
+- `postcss.config.mjs` (new)
+- `next.config.ts`
+- `package.json`, `package-lock.json`
+- `AGENTS.md`, `PROGRESS.md`
+
 ### Changed / created files (Analytics Future-Dated Appointment Range Fix)
 - `src/components/analytics/operator-analytics.tsx`
 - `src/components/analytics/admin-analytics.tsx`
@@ -417,8 +435,28 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Verification results
 
+### Styling Fix - Tailwind v4 PostCSS Pipeline (post-Phase 9)
+- `npx tsc --noEmit` - passed.
+- `npm run lint` - passed (0 errors, 0 warnings).
+- Clean production build (`npx next build --webpack` with the local WASM workaround after deleting `.next`) - passed; all 23 routes generated including `/ai-health-assistant`.
+- Generated production CSS inspected (no manual injection):
+  - `.next/static/css/64318a04aebf8671.css` (132,903 bytes) starts with `/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */` and contains `.hidden`, `.flex`, `.xl\:flex`, `.bg-background`, `.text-foreground`, `.rounded-xl`, `.shadow-soft`, `.glass-panel`, `.bg-grid-soft` and `--font-plus-jakarta`.
+  - `.next/static/css/70bf1e8b1281d022.css` (5,382 bytes) contains generated `@font-face` CSS for Plus Jakarta Sans.
+  - No raw `@theme`, `@utility` or `@apply` rules remain in the emitted CSS.
+- Production browser verification (`styling-verify.mjs`, headless Chrome/CDP against `npm run start` serving the clean build, no CSS injection) - **102/102 checks passed**:
+  - verified homepage (desktop 1440px and mobile 390px), `/doctors`, `/doctors/[id]`, `/appointments`, `/operator` (desktop and mobile), `/admin`, `/ai-health-assistant` (desktop and mobile);
+  - each page confirmed stylesheet links loaded, CSSOM compiled rules with Tailwind marker/font variable/responsive rules, themed body background/foreground/font, Plus Jakarta Sans heading typography, sticky themed header, card radius/shadow/background, styled interactive controls, and no horizontal overflow;
+  - public doctor detail booking confirmation dialog verified: centered fixed themed card shell with radius/shadow/border, fixed dimming overlay, Plus Jakarta Sans dialog title, visible close button, opens and closes correctly;
+  - desktop nav visible / mobile menu toggle hidden at 1440px, desktop nav hidden / mobile toggle visible at 390px;
+  - all stylesheet responses were `200 text/css` and served compiled non-empty CSS; no failed CSS/script/document network requests; no console/runtime errors.
+- Development browser verification (`npx next dev --webpack` with local WASM workaround, same headless Chrome/CDP harness, no CSS injection) - **112/112 checks passed**:
+  - same page, responsive, navigation, card, button, typography, booking dialog and network/console checks all passed; dev `layout.css` responses were `200 text/css` with compiled Tailwind utilities and no console/runtime errors.
+- Browser screenshots captured for desktop/mobile home, doctors, doctor detail, booking dialog, appointments, operator, admin and AI Health Assistant pages under the temporary verification directory.
+- Verification fixtures (temporary users, provider, slots, appointment) were cleaned up; baseline database counts were restored and matched (`user=6, providers=3, departments=6, appointments=12, transactions=5, reviews=1, slots=30, prescriptions=3`).
+- No Git commits or pushes were performed; `.env` files were not modified and no secrets were printed. Phase 10 was not started.
+
 ### Pre-Phase 10 Corrections (post-Phase 9)
-- `npx tsc --noEmit` — passed.
+- `npx tsc --noEmit` - passed.
 - `npm run lint` — passed (0 errors, 0 warnings).
 - Production build — passed with the local Windows Smart App Control workaround (`NEXT_TEST_WASM_DIR`/`NEXT_TEST_WASM=1` + `npx next build --webpack`); generated routes include the new `/ai-health-assistant` page. Native Turbopack/SWC binaries are blocked by the local Application Control policy, so `next build`/`next dev` with Turbopack cannot run on this machine; the webpack fallback does not run the `@tailwindcss/turbopack` CSS loader, so local browser verification injected Tailwind CSS compiled with the installed `@tailwindcss/node`/`oxide` packages for layout/responsive assertions. No repo config or dependency was changed for this workaround.
 - Live API/DB + headless Chrome verification (`correction-verify.mjs`) — **44/44 checks passed**, covering:
@@ -600,6 +638,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Known issues
 
+- Local Windows Smart App Control blocks native Next/Turbopack binaries (`An Application Control policy has blocked this file`), so plain `npm run dev`/`npm run build` cannot run on this machine. Use `--webpack` with `NEXT_TEST_WASM=1` and `NEXT_TEST_WASM_DIR=<repo>/node_modules/@next/swc-wasm-nodejs` after installing `@next/swc-wasm-nodejs@16.5.3` with `npm install --no-save` (reinstall if `npm install` prunes it). This is an environment limitation only; the PostCSS Tailwind pipeline supports both Turbopack and webpack on unblocked machines.
 - Google login/signup buttons are enabled locally (server reports `google: true` with real `.env` credentials; restart the server after changing `.env`). Google Cloud Console currently returns `redirect_uri_mismatch` until `http://localhost:5000/api/auth/callback/google` is registered under Authorized redirect URIs; full interactive consent/callback needs that console setting.
 - ImgBB uploads are configured locally (server `.env` has a non-empty `IMGBB_API_KEY`; `GET /api/v1/uploads/status` reports `configured: true` after restart). If the key is removed or the server is not restarted after changing `.env`, uploads return `503` with an unavailable message; image forms show the upload error inline and there is no manual URL fallback. Optional signup photo failures leave the account created and offer a retry on the success screen.
 - Public doctor/clinic pages depend on the Express API at `NEXT_PUBLIC_API_URL`; if the API is down they show error states with retry.
