@@ -6,9 +6,15 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 10 — AI Health Assistant (complete; awaiting explicit approval before any next-phase work).
+Phase 11 — Milestone 1 (Documentation & Environment Setup) is complete. Await explicit approval before starting Milestone 2; no Milestone 2 work has begun.
 
 Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience, Phase 7 payment UI, Phase 8 prescriptions & reviews, Phase 9 operator/admin analytics, and Phase 10: the patient-only `/ai-health-assistant` chat experience backed by the Express `POST /api/v1/ai/health-assistant` endpoint (Gemini server-side only, cautious general guidance, deterministic emergency alert, error/retry, suggested questions, real DB-backed department/doctor recommendation cards, plain-text rendering and no conversation persistence). Two pre-Phase 10 corrections remain intact: the operator appointment detail dialog shows informational payment status/amount/currency from stored appointment state, and the public navbar exposes Home, Find Specialists, Clinics & Departments, How It Works, Why CareSync and AI Health Assistant (now the working chat page). The Tailwind v4 PostCSS pipeline fix is complete and unchanged.
+
+### Phase 11 — Milestone 1: Documentation & Environment Setup
+- Replaced the create-next-app README with CareSync client features, architecture, setup steps, scripts, and the actual client environment variable.
+- Added `.env.example` with only the public local API URL; no server credentials or client-side secrets.
+- Verified the documented npm scripts against `package.json`; there is no configured client test script.
+- Milestone 1 is complete. Await approval before Milestone 2.
 
 ## Completed tasks
 
@@ -656,7 +662,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Pending tasks
 
-- Phase 10 implementation and final live verification are complete; await explicit approval before starting Phase 11 or any other next-phase work.
+- Phase 10 implementation and final live verification are complete. Phase 11 Milestone 1 documentation is complete; await explicit approval before starting Milestone 2.
 - Pre-Phase 10 correction limitations: operator payment details are informational only and show the appointment consultation fee in the server-configured `PAYMENT_CURRENCY` (`usd`); payment statuses are limited to backend `unpaid`/`paid`/`failed`/`expired` (no `pending` state); payment info still requires an existing appointment and never gates status transitions.
 - Phase 9 limitations: date filters and displayed windows are UTC-only (no local timezone selector); custom ranges are capped at 366 inclusive days; admin snapshot metrics (users/providers/verification) are all-time and not date-filtered; charts are lightweight custom SVG bar charts (no line/pie charts, tooltips or chart library); no CSV/PDF export or scheduled reports; appointment, revenue and review metrics use distinct server date bases (`startAt`, paid `paidAt`, visible review `createdAt`), which the UI labels explicitly; operator analytics requires an approved active provider profile.
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
@@ -676,7 +682,6 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Access tokens are short-lived (15 minutes) and cached in memory; on page reload the client re-fetches `/api/auth/token` using the HttpOnly session cookie. If the session is signed out or expired, the token endpoint returns `401` and the user is redirected by the protected layout.
 - Profile and signup images are selected as files only and uploaded through the authenticated server ImgBB endpoint; the returned URL is stored internally in Better Auth user `image` / provider `image`. No user-facing manual image URL inputs remain; provider profile image is required before saving/submitting.
 - A browser-extension-injected attribute (`cz-shortcut-listen`) can produce a dev-only hydration warning; this is environmental, not application code.
-- `README.md` is still default create-next-app boilerplate; treat config/scripts/code as source of truth.
 - No automated test suite exists yet; verification is lint + typecheck + build + runtime smoke checks (including ad-hoc headless Chrome UI smoke tests for Phases 4–8).
 - Phase 9 analytics UI depends on the Express API; while requests are pending it shows skeleton loading states, and API errors (e.g. pending operator `403`) show an inline error state with retry. Metrics are read-only and server-computed; the client never derives revenue from raw transactions or shows hidden reviews. All analytics date filters are UTC and admin snapshot counts are intentionally unaffected by the selected range. Refresh is event-driven (focus/visibility, bfcache pageshow, route re-entry, manual Refresh or filter change) and throttled to 1s, not real-time polling: an already-focused tab will not auto-update until one of those triggers occurs.
 - Phase 8 prescription/review UI depends on the Express API: prescription print opens a browser print window (fallback downloads the HTML document if popups are blocked) and download saves the server-generated HTML attachment; both require an authenticated session. Public doctor rating/reviews show honest loading/empty/error states and only visible reviews from the backend.
@@ -721,7 +726,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 
 ## Next recommended task
 
-Phase 9 (operator practice analytics page and admin platform analytics tab — summary cards, status breakdown, dependency-free SVG appointment/revenue trend charts, top departments/providers, provider verification overview, revenue breakdown, filterable/paginated provider performance and validated UTC date-range filters with loading/empty/error/refresh states) is complete and left uncommitted for manual Git handling. Stop here and await explicit user approval before starting Phase 10 (AI assistant or other next-phase work). Do not start Phase 10 automatically.
+Phase 11 Milestone 1 (Documentation & Environment Setup) is complete. Await explicit user approval before starting Milestone 2. Do not start Milestone 2 automatically.
 
 ## Development notes for another AI coding agent
 
