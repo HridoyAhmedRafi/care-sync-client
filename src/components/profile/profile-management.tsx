@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiClientError, apiFetch } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
 import { uploadImageFile } from "@/lib/image-upload"
 import { updateMyProfile } from "@/lib/profile"
 import type { UserProfile } from "@/types/auth"
@@ -34,6 +35,7 @@ function initials(name: string) {
 }
 
 export function ProfileManagement() {
+  const { refetch: refetchSession } = authClient.useSession()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [name, setName] = useState("")
   const [image, setImage] = useState<string | null>(null)
@@ -101,6 +103,7 @@ export function ProfileManagement() {
       setProfile(updated)
       setName(updated.name)
       setImage(updated.image)
+      await refetchSession({ query: { disableCookieCache: true } })
       toast.success("Profile updated")
     } catch (cause) {
       const message =
