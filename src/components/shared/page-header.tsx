@@ -26,7 +26,7 @@ export function PageHeader({
         className
       )}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
         {Icon ? (
           <span className="mt-0.5 hidden size-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-gradient-to-br from-primary-soft to-accent text-primary-strong shadow-soft sm:inline-flex">
             <Icon className="size-5.5" />
@@ -48,7 +48,7 @@ export function PageHeader({
           ) : null}
         </div>
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 flex-wrap gap-2">{actions}</div> : null}
     </div>
   )
 }

@@ -264,13 +264,13 @@ function ProviderCard({
 
 function ProviderReviewSkeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" role="status" aria-label="Loading providers">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2" role="status" aria-label="Loading providers">
       {[1, 2, 3, 4].map((item) => (
-        <div key={item} className="space-y-4 rounded-3xl border border-border/70 bg-card p-5">
-          <div className="flex items-center gap-3.5">
+        <div key={item} className="min-w-0 space-y-4 rounded-3xl border border-border/70 bg-card p-5">
+          <div className="flex min-w-0 items-center gap-3.5">
             <Skeleton className="size-12 rounded-2xl" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-44" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-44 max-w-full" />
               <Skeleton className="h-3 w-56 max-w-full" />
             </div>
           </div>

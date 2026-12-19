@@ -45,19 +45,23 @@ function PrescriptionsTableSkeleton() {
       aria-label="Loading prescriptions"
     >
       <Skeleton className="h-5 w-52" />
-      {[1, 2, 3, 4, 5].map((item) => (
-        <div
-          key={item}
-          className="grid grid-cols-[1fr_1.2fr_1.3fr_1fr_0.8fr_0.5fr] items-center gap-3"
-        >
-          <Skeleton className="h-10 w-32" />
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-9 w-44" />
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="ml-auto h-8 w-16 rounded-lg" />
+      <div className="overflow-x-auto">
+        <div className="min-w-[980px] space-y-3">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="grid grid-cols-[1fr_1.2fr_1.3fr_1fr_0.8fr_0.5fr] items-center gap-3"
+            >
+              <Skeleton className="h-10 w-32" />
+              <Skeleton className="h-9 w-36" />
+              <Skeleton className="h-9 w-44" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="ml-auto h-8 w-16 rounded-lg" />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   )
 }

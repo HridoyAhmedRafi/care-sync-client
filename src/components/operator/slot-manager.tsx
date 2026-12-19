@@ -337,16 +337,20 @@ function SlotsTableSkeleton() {
   return (
     <div className="space-y-3 rounded-3xl border border-border/70 bg-card p-5" role="status" aria-label="Loading slots">
       <Skeleton className="h-5 w-48" />
-      {[1, 2, 3, 4, 5].map((item) => (
-        <div key={item} className="grid grid-cols-[1.2fr_1fr_1fr_0.7fr_0.8fr_1fr] items-center gap-3">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-14" />
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="ml-auto h-8 w-32 rounded-lg" />
+      <div className="overflow-x-auto">
+        <div className="min-w-[820px] space-y-3">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div key={item} className="grid grid-cols-[1.2fr_1fr_1fr_0.7fr_0.8fr_1fr] items-center gap-3">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-14" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="ml-auto h-8 w-32 rounded-lg" />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   )
 }

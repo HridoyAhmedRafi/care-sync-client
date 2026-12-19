@@ -155,15 +155,19 @@ function QueueSkeleton() {
   return (
     <div className="space-y-3 rounded-3xl border border-border/70 bg-card p-5" role="status" aria-label="Loading appointments">
       <Skeleton className="h-5 w-52" />
-      {[1, 2, 3, 4, 5].map((item) => (
-        <div key={item} className="grid grid-cols-[1.3fr_1.3fr_1fr_0.8fr_1.4fr] items-center gap-3">
-          <Skeleton className="h-10 w-36" />
-          <Skeleton className="h-9 w-40" />
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="ml-auto h-8 w-56 rounded-lg" />
+      <div className="overflow-x-auto">
+        <div className="min-w-[1020px] space-y-3">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div key={item} className="grid grid-cols-[1.3fr_1.3fr_1fr_0.8fr_1.4fr] items-center gap-3">
+              <Skeleton className="h-10 w-36" />
+              <Skeleton className="h-9 w-40" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="ml-auto h-8 w-56 rounded-lg" />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   )
 }
