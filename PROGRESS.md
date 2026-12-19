@@ -6,9 +6,9 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 ## Current development phase
 
-Phase 9 — Analytics (complete; awaiting explicit approval before Phase 10).
+Phase 10 — AI Health Assistant (complete; awaiting explicit approval before any next-phase work).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), Phase 8 prescriptions & reviews (operator prescription issuance/list, patient prescription list/detail/print/download, patient review create/edit, public doctor rating summaries/reviews, admin review moderation), and Phase 9 analytics: operator practice analytics page with summary cards, status breakdown, appointment/revenue trend charts, top departments and date-range filters, plus an admin Analytics tab with platform snapshot and activity metrics, provider verification overview, top departments/providers, revenue breakdown, paginated/filterable provider performance and date-range filters. The AI assistant remains unimplemented. Two pre-Phase 10 corrections are also complete: the operator appointment detail dialog now shows informational payment status/amount/currency from stored appointment state, and the public navbar now exposes Home, Find Specialists, Clinics & Departments, How It Works, Why CareSync and AI Health Assistant with an honest placeholder page for the unimplemented assistant.
+Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience, Phase 7 payment UI, Phase 8 prescriptions & reviews, Phase 9 operator/admin analytics, and Phase 10: the patient-only `/ai-health-assistant` chat experience backed by the Express `POST /api/v1/ai/health-assistant` endpoint (Gemini server-side only, cautious general guidance, deterministic emergency alert, error/retry, suggested questions, real DB-backed department/doctor recommendation cards, plain-text rendering and no conversation persistence). Two pre-Phase 10 corrections remain intact: the operator appointment detail dialog shows informational payment status/amount/currency from stored appointment state, and the public navbar exposes Home, Find Specialists, Clinics & Departments, How It Works, Why CareSync and AI Health Assistant (now the working chat page). The Tailwind v4 PostCSS pipeline fix is complete and unchanged.
 
 ## Completed tasks
 
@@ -624,10 +624,25 @@ Repository state: CareSync client includes the custom brand design system, authe
   - CORS allows `http://localhost:3000` with credentials and authorization header; disallowed origins return `403`.
 - Client env verified to contain only `NEXT_PUBLIC_API_URL` (no secrets).
 
+### Phase 10 Final Verification
+- `npm run lint` — passed (0 errors, 0 warnings).
+- `npx tsc --noEmit` — passed.
+- Live server environment — `GEMINI_API_KEY` was present and the existing default model configuration loaded; no `.env` values or secrets were printed or modified.
+- Live Gemini API request — passed; the authenticated patient request returned a plain-text, non-emergency reply with the medical disclaimer and real active-department recommendations.
+- Signed-in patient browser flow — passed:
+  - temporary patient signup and `/ai-health-assistant` access;
+  - normal Gemini-backed send and assistant response;
+  - bounded conversation history included in the follow-up request with at most 6 history messages;
+  - forced network failure exposed the Retry control and Retry succeeded after the route was restored;
+  - a persistent skin-rash question returned Dermatology/General Medicine department cards and the real approved, active Dr. Rahim doctor card;
+  - crushing chest pain/cannot-breathe emergency input returned the fixed emergency guidance, emergency badge and no care recommendations.
+- Temporary verification users, accounts and sessions were cleaned up; no project data was retained by the temporary browser/API accounts.
+- No Phase 10 source bug required a fix; no new test file or refactor was added.
+
 ## Pending tasks
 
-- Await explicit approval before starting Phase 10 (AI assistant or other next-phase work). Do not start automatically.
-- Pre-Phase 10 correction limitations: operator payment details are informational only and show the appointment consultation fee in the server-configured `PAYMENT_CURRENCY` (`usd`); payment statuses are limited to backend `unpaid`/`paid`/`failed`/`expired` (no `pending` state); payment info still requires an existing appointment and never gates status transitions; `/ai-health-assistant` is an informational placeholder only (no AI chat/backend integration).
+- Phase 10 implementation and final live verification are complete; await explicit approval before starting Phase 11 or any other next-phase work.
+- Pre-Phase 10 correction limitations: operator payment details are informational only and show the appointment consultation fee in the server-configured `PAYMENT_CURRENCY` (`usd`); payment statuses are limited to backend `unpaid`/`paid`/`failed`/`expired` (no `pending` state); payment info still requires an existing appointment and never gates status transitions.
 - Phase 9 limitations: date filters and displayed windows are UTC-only (no local timezone selector); custom ranges are capped at 366 inclusive days; admin snapshot metrics (users/providers/verification) are all-time and not date-filtered; charts are lightweight custom SVG bar charts (no line/pie charts, tooltips or chart library); no CSV/PDF export or scheduled reports; appointment, revenue and review metrics use distinct server date bases (`startAt`, paid `paidAt`, visible review `createdAt`), which the UI labels explicitly; operator analytics requires an approved active provider profile.
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
 - Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
