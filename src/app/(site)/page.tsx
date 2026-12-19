@@ -432,7 +432,7 @@ export default function HomePage() {
               <div className="absolute -bottom-28 -left-16 size-80 rounded-full bg-brand-coral/25 blur-3xl" />
             </div>
 
-            <div className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
               <div>
                 <Badge className="h-7 border-white/15 bg-white/10 px-3 text-xs text-white">
                   <Stethoscope className="size-3.5" />

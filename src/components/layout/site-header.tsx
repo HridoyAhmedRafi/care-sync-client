@@ -66,7 +66,6 @@ const clinicDepartmentLinks: CareNavLink[] = [
 
 const publicLinks: NavLink[] = [
   { href: "/#how-it-works", label: "How It Works" },
-  { href: "/#why", label: "Why CareSync" },
   {
     href: "/ai-health-assistant",
     label: "AI Health Assistant",
@@ -133,7 +132,7 @@ export function SiteHeader() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
+                    "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                     active
                       ? "bg-primary-soft text-primary-strong"
                       : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
@@ -151,7 +150,7 @@ export function SiteHeader() {
                   <button
                     type="button"
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/20 xl:px-3 xl:text-sm",
+                      "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/20 xl:px-3 xl:text-sm",
                       careLinksActive
                         ? "bg-primary-soft text-primary-strong"
                         : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
@@ -199,7 +198,7 @@ export function SiteHeader() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
+                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                     active
                       ? "bg-primary-soft text-primary-strong"
                       : "text-muted-foreground hover:bg-primary-soft/70 hover:text-primary-strong",
