@@ -13,9 +13,7 @@ import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import {
   Dialog,
@@ -27,6 +25,14 @@ import {
 } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { ApiClientError } from "@/lib/api"
 import { cancelMyAppointment, fetchMyAppointments } from "@/lib/appointments"
 import {
@@ -68,7 +74,6 @@ import {
   Stethoscope,
   UserX,
   Video,
-  Wallet,
   XCircle,
 } from "lucide-react"
 import Link from "next/link"
@@ -102,49 +107,230 @@ function cancelledByLabel(value: Appointment["cancelledBy"]): string {
 
 function AppointmentsSkeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" role="status" aria-label="Loading appointments">
-      {[1, 2, 3, 4].map((item) => (
-        <div key={item} className="space-y-4 rounded-3xl border border-border/70 bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <Skeleton className="h-5 w-32 rounded-full" />
-            <Skeleton className="h-5 w-24 rounded-full" />
+    <>
+      <div
+        className="hidden overflow-x-auto rounded-2xl border border-border/70 md:block"
+        role="status"
+        aria-label="Loading appointments"
+      >
+        <div className="min-w-[760px] space-y-3 p-4">
+          <div className="grid grid-cols-[1.5fr_1.1fr_0.8fr_0.8fr_1.1fr_104px] gap-3">
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <Skeleton key={item} className="h-4 w-20" />
+            ))}
           </div>
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-11 rounded-2xl" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-3 w-28" />
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className="grid grid-cols-[1.5fr_1.1fr_0.8fr_0.8fr_1.1fr_104px] items-center gap-3 border-t border-border/60 py-3"
+            >
+              <Skeleton className="h-10 w-44" />
+              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-8 w-24" />
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Skeleton className="h-14 rounded-xl" />
-            <Skeleton className="h-14 rounded-xl" />
-            <Skeleton className="h-14 rounded-xl" />
-            <Skeleton className="h-14 rounded-xl" />
-          </div>
-          <Skeleton className="ml-auto h-8 w-48 rounded-lg" />
+          ))}
         </div>
-      ))}
+      </div>
+      <div
+        className="grid gap-3 md:hidden"
+        role="status"
+        aria-label="Loading appointments"
+      >
+        {[1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="space-y-3 rounded-2xl border border-border/70 bg-card p-4"
+          >
+            <Skeleton className="h-5 w-44" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-8 w-28" />
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function AppointmentProviderSummary({
+  appointment,
+}: {
+  appointment: Appointment
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span
+        className={cn(
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-xl font-bold text-white",
+          appointment.provider.providerType === "doctor"
+            ? "bg-gradient-to-br from-brand-teal to-primary-strong"
+            : "bg-gradient-to-br from-brand-deep to-primary"
+        )}
+      >
+        {appointment.provider.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={appointment.provider.image}
+            alt=""
+            className="size-10 rounded-xl object-cover"
+          />
+        ) : appointment.provider.providerType === "doctor" ? (
+          <span>{getInitials(appointment.provider.name)}</span>
+        ) : (
+          <Building2 className="size-5" />
+        )}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-foreground">
+          {appointment.provider.name}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {appointment.provider.providerType === "doctor" ? "Doctor" : "Clinic"}
+          {appointment.department
+            ? ` · ${appointment.department.name}`
+            : appointment.provider.providerType === "doctor"
+              ? " · General consultation"
+              : ""}
+          {appointment.clinic ? ` · ${appointment.clinic.name}` : ""}
+        </p>
+        <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+          {appointment.code}
+        </p>
+      </div>
     </div>
   )
 }
 
-function DetailItem({
-  icon: Icon,
-  label,
-  value,
+function getPaymentDescription(
+  appointment: Appointment,
+  remainingMs: number | null,
+  deadlinePassed: boolean
+): string {
+  if (appointment.paymentStatus === "paid") {
+    return `Payment confirmed${appointment.paidAt ? ` on ${formatDateTime(appointment.paidAt)}` : ""}. A receipt is available in Payment History.`
+  }
+  if (appointment.paymentStatus === "expired") {
+    return "The 15-minute payment window expired and the appointment was cancelled automatically. The slot was released."
+  }
+  if (appointment.paymentStatus === "failed") {
+    return "Your last payment attempt failed. You can retry before the deadline."
+  }
+  if (appointment.status === "cancelled") {
+    return "This appointment was cancelled before payment was completed."
+  }
+  if (deadlinePassed) {
+    return "The payment window has expired. Refreshing the latest appointment status..."
+  }
+  if (remainingMs !== null) {
+    return `Complete payment of ${formatPaymentAmount(appointment.consultationFee)} before the countdown ends.`
+  }
+  return `Pay ${formatPaymentAmount(appointment.consultationFee)} to confirm this appointment. The 15-minute payment window starts when checkout opens.`
+}
+
+function AppointmentPaymentSummary({
+  appointment,
+  remainingMs,
+  deadlinePassed,
 }: {
-  icon: typeof CalendarDays
-  label: string
-  value: string
+  appointment: Appointment
+  remainingMs: number | null
+  deadlinePassed: boolean
 }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-muted/25 px-3 py-2.5">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-        <Icon className="size-3.5 text-primary" />
-        {label}
+    <div className="min-w-0 space-y-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <PaymentStatusBadge status={appointment.paymentStatus} />
+        <span className="text-xs font-semibold text-foreground">
+          {formatPaymentAmount(
+            appointment.consultationFee,
+            appointment.paymentCurrency
+          )}
+        </span>
+      </div>
+      {appointment.paymentStatus === "unpaid" &&
+      remainingMs !== null &&
+      !deadlinePassed ? (
+        <p className="font-mono text-[11px] font-semibold text-amber-700">
+          Pay within {formatCountdown(remainingMs)}
+        </p>
+      ) : null}
+      <p
+        className="line-clamp-2 max-w-56 text-xs leading-snug text-muted-foreground"
+        title={getPaymentDescription(appointment, remainingMs, deadlinePassed)}
+      >
+        {getPaymentDescription(appointment, remainingMs, deadlinePassed)}
       </p>
-      <p className="mt-1 text-sm font-semibold text-foreground">{value}</p>
+      {appointment.paymentStatus === "unpaid" &&
+      appointment.status !== "cancelled" &&
+      appointment.canPay &&
+      appointment.latestTransactionId ? (
+        <p className="text-[10px] text-muted-foreground">
+          Retry is available until the deadline.
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function AppointmentActions({
+  appointment,
+  compact,
+  deadlinePassed,
+  paying,
+  onView,
+  onPay,
+  onCancel,
+}: {
+  appointment: Appointment
+  compact: boolean
+  deadlinePassed: boolean
+  paying: boolean
+  onView: () => void
+  onPay: () => void
+  onCancel: () => void
+}) {
+  const size = compact ? "icon-xs" : "sm"
+
+  return (
+    <div className={cn("flex items-center gap-1.5", compact ? "justify-end" : "flex-wrap")}>
+      <Button
+        variant="outline"
+        size={size}
+        aria-label="View appointment details"
+        title="View details"
+        onClick={onView}
+      >
+        <Eye />
+        {!compact ? "View details" : null}
+      </Button>
+      {appointment.paymentStatus === "unpaid" &&
+      appointment.status !== "cancelled" &&
+      appointment.canPay ? (
+        <Button
+          size={size}
+          aria-label={deadlinePassed ? "Payment window expired" : "Pay now"}
+          title={deadlinePassed ? "Payment window expired" : "Pay now"}
+          onClick={onPay}
+          disabled={deadlinePassed || paying}
+        >
+          {paying ? <RefreshCw className="animate-spin" /> : <CreditCard />}
+          {!compact ? (paying ? "Opening checkout" : "Pay now") : null}
+        </Button>
+      ) : null}
+      {appointment.status === "pending" && appointment.canCancel ? (
+        <Button
+          variant="destructive"
+          size={size}
+          aria-label="Cancel appointment"
+          title="Cancel appointment"
+          onClick={onCancel}
+        >
+          <CalendarX />
+          {!compact ? "Cancel" : null}
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -418,7 +604,85 @@ export function PatientAppointments() {
         />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="hidden overflow-x-auto rounded-2xl border border-border/70 bg-card md:block">
+            <Table className="min-w-[820px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[190px]">Doctor / clinic</TableHead>
+                  <TableHead className="w-[140px]">Date &amp; time</TableHead>
+                  <TableHead className="w-[115px]">Appointment type</TableHead>
+                  <TableHead className="w-[105px]">Status</TableHead>
+                  <TableHead className="w-[205px]">Payment</TableHead>
+                  <TableHead className="w-[120px] text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {appointments.map((appointment) => {
+                  const deadlineMs = appointment.paymentDeadline
+                    ? new Date(appointment.paymentDeadline).getTime()
+                    : null
+                  const remainingMs =
+                    deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : null
+                  const deadlinePassed =
+                    deadlineMs !== null && deadlineMs <= nowMs
+                  return (
+                    <TableRow key={appointment.id}>
+                      <TableCell>
+                        <AppointmentProviderSummary appointment={appointment} />
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-sm font-semibold text-foreground">
+                          {formatDateOnly(appointment.date, { weekday: true })}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {formatTimeRange(
+                            appointment.startTime,
+                            appointment.endTime
+                          )}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                          {appointment.mode === "online" ? (
+                            <Video className="size-3.5 text-primary" />
+                          ) : (
+                            <MapPin className="size-3.5 text-primary" />
+                          )}
+                          {CONSULTATION_MODE_LABELS[appointment.mode]}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {formatFee(appointment.consultationFee)}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <AppointmentStatusBadge status={appointment.status} />
+                      </TableCell>
+                      <TableCell>
+                        <AppointmentPaymentSummary
+                          appointment={appointment}
+                          remainingMs={remainingMs}
+                          deadlinePassed={deadlinePassed}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <AppointmentActions
+                          appointment={appointment}
+                          compact
+                          deadlinePassed={deadlinePassed}
+                          paying={payingId === appointment.id}
+                          onView={() => setDetailTarget(appointment)}
+                          onPay={() => void handlePayNow(appointment)}
+                          onCancel={() => setCancelTarget(appointment)}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="grid gap-3 md:hidden">
             {appointments.map((appointment) => {
               const deadlineMs = appointment.paymentDeadline
                 ? new Date(appointment.paymentDeadline).getTime()
@@ -426,236 +690,76 @@ export function PatientAppointments() {
               const remainingMs =
                 deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : null
               const deadlinePassed = deadlineMs !== null && deadlineMs <= nowMs
-              const payable = appointment.canPay && !deadlinePassed
               return (
-              <Card key={appointment.id} className="flex h-full flex-col rounded-3xl">
-                <CardHeader className="gap-3 pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge
-                      variant="outline"
-                      className="font-mono text-[11px] font-bold tracking-wide text-primary-strong"
-                    >
-                      {appointment.code}
-                    </Badge>
-                    <div className="flex flex-wrap items-center gap-2">
+                <Card key={appointment.id} className="rounded-2xl">
+                  <CardHeader className="gap-3 p-4 pb-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <AppointmentProviderSummary appointment={appointment} />
                       <AppointmentStatusBadge status={appointment.status} />
-                      <PaymentStatusBadge status={appointment.paymentStatus} />
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        "inline-flex size-11 shrink-0 items-center justify-center rounded-2xl font-bold text-white shadow-soft",
-                        appointment.provider.providerType === "doctor"
-                          ? "bg-gradient-to-br from-brand-teal to-primary-strong"
-                          : "bg-gradient-to-br from-brand-deep to-primary"
-                      )}
-                    >
-                      {appointment.provider.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={appointment.provider.image}
-                          alt={appointment.provider.name}
-                          className="size-11 rounded-2xl object-cover"
-                        />
-                      ) : appointment.provider.providerType === "doctor" ? (
-                        <span>{getInitials(appointment.provider.name)}</span>
-                      ) : (
-                        <Building2 className="size-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <CardTitle className="truncate text-base">
-                        {appointment.provider.name}
-                      </CardTitle>
-                      <CardDescription className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <Badge variant="secondary" className="font-medium">
-                          {appointment.provider.providerType === "doctor"
-                            ? "Doctor"
-                            : "Clinic"}
-                        </Badge>
-                        {appointment.department ? (
-                          <Badge variant="outline" className="font-medium">
-                            <Stethoscope />
-                            {appointment.department.name}
-                          </Badge>
-                        ) : null}
-                        {appointment.clinic ? (
-                          <Badge variant="outline" className="font-medium">
-                            <Building2 />
-                            {appointment.clinic.name}
-                          </Badge>
-                        ) : null}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="flex flex-1 flex-col gap-4 pt-4">
-                  <div className="grid grid-cols-2 gap-2">
-                    <DetailItem
-                      icon={CalendarDays}
-                      label="Date"
-                      value={formatDateOnly(appointment.date, { weekday: true })}
-                    />
-                    <DetailItem
-                      icon={Clock3}
-                      label="Time"
-                      value={formatTimeRange(appointment.startTime, appointment.endTime)}
-                    />
-                    <DetailItem
-                      icon={appointment.mode === "online" ? Video : MapPin}
-                      label="Mode"
-                      value={CONSULTATION_MODE_LABELS[appointment.mode]}
-                    />
-                    <DetailItem
-                      icon={Wallet}
-                      label="Consultation fee"
-                      value={formatFee(appointment.consultationFee)}
-                    />
-                  </div>
-
-                  <div
-                    className={cn(
-                      "rounded-xl border px-3.5 py-3 text-xs",
-                      appointment.paymentStatus === "paid"
-                        ? "border-emerald-500/25 bg-emerald-500/6"
-                        : appointment.paymentStatus === "expired" ||
-                            appointment.paymentStatus === "failed"
-                          ? "border-destructive/25 bg-destructive/6"
-                          : "border-amber-500/30 bg-amber-500/6"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="size-4 text-primary" />
-                        <span className="font-semibold text-foreground">Payment</span>
-                        <PaymentStatusBadge status={appointment.paymentStatus} />
-                      </div>
-                      {appointment.paymentStatus === "unpaid" &&
-                      remainingMs !== null &&
-                      !deadlinePassed ? (
-                        <span
-                          data-testid={`payment-countdown-${appointment.code}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-700"
-                        >
-                          <Clock3 className="size-3.5" />
-                          Pay within {formatCountdown(remainingMs)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1.5 leading-relaxed text-muted-foreground">
-                      {appointment.paymentStatus === "paid"
-                        ? `Payment confirmed${appointment.paidAt ? ` on ${formatDateTime(appointment.paidAt)}` : ""}. A receipt is available in Payment History.`
-                        : appointment.paymentStatus === "expired"
-                          ? "The 15-minute payment window expired and the appointment was cancelled automatically. The slot was released."
-                          : appointment.paymentStatus === "failed"
-                            ? "Your last payment attempt failed. You can retry before the deadline."
-                            : appointment.status === "cancelled"
-                              ? "This appointment was cancelled before payment was completed."
-                              : deadlinePassed
-                                ? "The payment window has expired. Refreshing the latest appointment status..."
-                                : remainingMs !== null
-                                  ? `Complete payment of ${formatPaymentAmount(appointment.consultationFee)} before the countdown ends.`
-                                  : `Pay ${formatPaymentAmount(appointment.consultationFee)} to confirm this appointment. The 15-minute payment window starts when checkout opens.`}
-                    </p>
-                    {appointment.paymentStatus === "unpaid" &&
-                    appointment.status !== "cancelled" &&
-                    appointment.canPay ? (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                        <Button
-                          size="sm"
-                          onClick={() => void handlePayNow(appointment)}
-                          disabled={!payable || payingId === appointment.id}
-                        >
-                          {payingId === appointment.id ? (
-                            <RefreshCw className="animate-spin" />
-                          ) : (
-                            <CreditCard />
+                  </CardHeader>
+                  <CardContent className="space-y-3 p-4">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-muted/30 px-3 py-2">
+                        <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                          Date &amp; time
+                        </p>
+                        <p className="mt-1 text-xs font-semibold text-foreground">
+                          {formatDateOnly(appointment.date, {
+                            weekday: true,
+                          })}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatTimeRange(
+                            appointment.startTime,
+                            appointment.endTime
                           )}
-                          {payingId === appointment.id
-                            ? "Opening checkout..."
-                            : deadlinePassed
-                              ? "Payment window expired"
-                              : appointment.paymentDeadline
-                                ? "Pay now"
-                                : "Pay now"}
-                        </Button>
-                        {appointment.latestTransactionId ? (
-                          <span className="text-[11px] text-muted-foreground">
-                            Retry is available until the deadline.
-                          </span>
-                        ) : null}
+                        </p>
                       </div>
-                    ) : null}
-                  </div>
-
-                  {appointment.status === "cancelled" ? (
-                    <div className="rounded-xl border border-destructive/25 bg-destructive/6 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                      <span className="font-semibold text-destructive">
-                        Cancelled {cancelledByLabel(appointment.cancelledBy)}.
-                      </span>{" "}
-                      {appointment.cancellationReason ?? "No reason was provided."}
+                      <div className="rounded-xl bg-muted/30 px-3 py-2">
+                        <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                          Type &amp; fee
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          {appointment.mode === "online" ? (
+                            <Video className="size-3.5 text-primary" />
+                          ) : (
+                            <MapPin className="size-3.5 text-primary" />
+                          )}
+                          {CONSULTATION_MODE_LABELS[appointment.mode]}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatFee(appointment.consultationFee)}
+                        </p>
+                      </div>
+                      <div className="col-span-2 rounded-xl bg-muted/30 px-3 py-2">
+                        <AppointmentPaymentSummary
+                          appointment={appointment}
+                          remainingMs={remainingMs}
+                          deadlinePassed={deadlinePassed}
+                        />
+                      </div>
                     </div>
-                  ) : null}
-
-                  <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
-                    {appointment.prescription ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setPrescriptionViewId(
-                            appointment.prescription?.id ?? null
-                          )
-                        }
-                      >
-                        <FileText />
-                        Prescription
-                      </Button>
+                    {appointment.status === "cancelled" ? (
+                      <p className="text-xs text-destructive">
+                        Cancelled {cancelledByLabel(appointment.cancelledBy)}.{" "}
+                        {appointment.cancellationReason ??
+                          "No reason was provided."}
+                      </p>
                     ) : null}
-                    {appointment.status === "completed" &&
-                    appointment.provider.providerType === "doctor" ? (
-                      appointment.review ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setReviewTarget(appointment)}
-                        >
-                          <Star className="fill-amber-400 text-amber-400" />
-                          {appointment.review.rating}/5 · Edit review
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          onClick={() => setReviewTarget(appointment)}
-                        >
-                          <MessageSquareText />
-                          Write review
-                        </Button>
-                      )
-                    ) : null}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDetailTarget(appointment)}
-                    >
-                      <Eye />
-                      View details
-                    </Button>
-                    {appointment.status === "pending" && appointment.canCancel ? (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setCancelTarget(appointment)}
-                      >
-                        <CalendarX />
-                        Cancel appointment
-                      </Button>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
+                    <div className="border-t border-border/60 pt-3">
+                      <AppointmentActions
+                        appointment={appointment}
+                        compact={false}
+                        deadlinePassed={deadlinePassed}
+                        paying={payingId === appointment.id}
+                        onView={() => setDetailTarget(appointment)}
+                        onPay={() => void handlePayNow(appointment)}
+                        onCancel={() => setCancelTarget(appointment)}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
               )
             })}
           </div>

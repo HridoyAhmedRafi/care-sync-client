@@ -54,6 +54,13 @@ Repository state: CareSync client includes the custom brand design system, authe
 - Local production-server smoke check: `GET /payment-history` returned HTTP 200. No signed-in patient session was available for a live data/receipt check.
 - No client automated or browser test suite is configured.
 
+### Patient appointment ordering and compact display
+- The appointments component now presents a compact table at tablet/desktop widths and compact cards on mobile. Provider, specialty, date/time, mode/fee, appointment/payment status, payment countdown, and available quick actions remain visible; the existing detail dialog retains full information and prescription/review actions.
+- The patient list continues using the existing server-side scope/status filters and pagination. The server now sorts patient results by `createdAt: -1` (with `_id: -1` tie-breaking) before skip/limit and has a matching patient/creation-time index; no client-side sort or booking logic change was introduced.
+- Pending-only cancellation and payment checkout actions remain available under their existing server-provided eligibility flags.
+- `npm run lint`, `npx tsc --noEmit`, and `npm run build` — passed. No client automated or signed-in browser test suite is configured.
+- The responsive table/card breakpoints and actions were verified by implementation and build; no signed-in appointment fixture was available for interactive viewport testing.
+
 ## Completed tasks
 
 ### Phase 1
