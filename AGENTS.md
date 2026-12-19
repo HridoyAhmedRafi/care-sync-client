@@ -48,4 +48,4 @@ Early-stage Next.js 16 App Router app (TypeScript, Tailwind v4, shadcn `base-nov
 ## Docs
 
 - Next 16.5.3 has breaking changes vs older Next versions; read the bundled docs in `node_modules/next/dist/docs/` before using framework APIs.
-- `README.md` is still the default create-next-app text; treat config/scripts/code as the source of truth.
+- `README.md` documents CareSync setup and Vercel preparation; treat config/scripts/code as the source of truth.
