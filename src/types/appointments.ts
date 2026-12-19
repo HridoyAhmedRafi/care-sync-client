@@ -143,6 +143,7 @@ export interface Appointment {
   mode: ConsultationMode;
   consultationFee: number;
   paymentStatus: PaymentStatus;
+  paymentCurrency: string;
   paymentDeadline: string | null;
   paidAt: string | null;
   canPay: boolean;

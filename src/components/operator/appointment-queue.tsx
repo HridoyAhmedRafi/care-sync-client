@@ -7,8 +7,12 @@ import { Spinner } from "@/components/shared/loading-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { Pagination } from "@/components/shared/pagination"
 import { PrescriptionDetailDialog } from "@/components/shared/prescription-detail-dialog"
-import { AppointmentStatusBadge } from "@/components/shared/status-badge"
+import {
+  AppointmentStatusBadge,
+  PaymentStatusBadge,
+} from "@/components/shared/status-badge"
 import { PrescriptionIssueDialog } from "@/components/operator/prescription-issue-dialog"
+import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -37,6 +41,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { ApiClientError } from "@/lib/api"
 import {
+  fetchOperatorAppointment,
   fetchOperatorAppointments,
   updateOperatorAppointmentStatus,
 } from "@/lib/appointments"
@@ -46,6 +51,7 @@ import {
   formatDateOnly,
   formatDateTime,
   formatFee,
+  formatPaymentAmount,
   formatTimeRange,
   getInitials,
 } from "@/lib/format"
@@ -65,6 +71,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock3,
+  CreditCard,
   Eye,
   FilePlus2,
   FileText,
@@ -77,7 +84,7 @@ import {
   Video,
   XCircle,
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 const PAGE_SIZE = 10
@@ -199,6 +206,7 @@ export function AppointmentQueue() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [detailTarget, setDetailTarget] = useState<Appointment | null>(null)
 
   const requestKey = `${scope}|${status}|${date}|${q}|${page}|${reloadKey}`
   const loading = loadedKey !== requestKey
@@ -224,6 +232,10 @@ export function AppointmentQueue() {
       .then((data) => {
         if (!active) return
         setAppointments(data.appointments)
+        setDetailTarget((current) => {
+          if (!current) return current
+          return data.appointments.find((item) => item.id === current.id) ?? current
+        })
         setPagination(data.pagination)
         setError(null)
         setLoadedKey(requestKey)
@@ -243,7 +255,8 @@ export function AppointmentQueue() {
     }
   }, [scope, status, date, q, page, reloadKey, requestKey])
 
-  const refresh = () => setReloadKey((value) => value + 1)
+  const refresh = useCallback(() => setReloadKey((value) => value + 1), [])
+  useRefreshOnFocus(refresh)
 
   const clearFilters = () => {
     setScope("upcoming")
@@ -254,7 +267,20 @@ export function AppointmentQueue() {
     setPage(1)
   }
 
-  const [detailTarget, setDetailTarget] = useState<Appointment | null>(null)
+  const openDetail = (appointment: Appointment) => {
+    setDetailTarget(appointment)
+    fetchOperatorAppointment(appointment.id)
+      .then((fresh) => {
+        setDetailTarget((current) => (current?.id === fresh.id ? fresh : current))
+        setAppointments((current) =>
+          current.map((item) => (item.id === fresh.id ? fresh : item))
+        )
+      })
+      .catch(() => {
+        // Keep the list snapshot if the fresh detail request fails.
+      })
+  }
+
   const [transitionTarget, setTransitionTarget] = useState<{
     appointment: Appointment
     target: TransitionTarget
@@ -522,7 +548,7 @@ export function AppointmentQueue() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setDetailTarget(appointment)}
+                            onClick={() => openDetail(appointment)}
                           >
                             <Eye />
                             Details
@@ -715,6 +741,52 @@ export function AppointmentQueue() {
                       </span>
                     </p>
                   </div>
+                </div>
+
+                <div
+                  className={cn(
+                    "rounded-xl border px-4 py-3",
+                    detailTarget.paymentStatus === "paid"
+                      ? "border-emerald-500/25 bg-emerald-500/6"
+                      : detailTarget.paymentStatus === "expired" ||
+                          detailTarget.paymentStatus === "failed"
+                        ? "border-destructive/25 bg-destructive/6"
+                        : "border-amber-500/30 bg-amber-500/6"
+                  )}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                      <CreditCard className="size-3.5 text-primary" />
+                      Payment
+                    </p>
+                    <PaymentStatusBadge status={detailTarget.paymentStatus} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-sm font-bold text-foreground">
+                      {formatPaymentAmount(
+                        detailTarget.consultationFee,
+                        detailTarget.paymentCurrency
+                      )}
+                    </span>
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {detailTarget.paymentCurrency.toUpperCase()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {detailTarget.paymentStatus === "paid"
+                      ? `Payment confirmed${detailTarget.paidAt ? ` on ${formatDateTime(detailTarget.paidAt)}` : ""}.`
+                      : detailTarget.paymentStatus === "expired"
+                        ? "The payment window expired before payment was completed."
+                        : detailTarget.paymentStatus === "failed"
+                          ? "The last payment attempt was not successful."
+                          : detailTarget.paymentDeadline
+                            ? `Payment has not been confirmed. Deadline: ${formatDateTime(detailTarget.paymentDeadline)}.`
+                            : "No payment has been completed for this appointment."}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    For information only — appointment actions do not depend on
+                    payment status.
+                  </p>
                 </div>
 
                 {detailTarget.status === "cancelled" ? (

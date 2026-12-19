@@ -8,7 +8,7 @@ Next.js client for CareSync, a healthcare appointment booking and telehealth pla
 
 Phase 9 — Analytics (complete; awaiting explicit approval before Phase 10).
 
-Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), Phase 8 prescriptions & reviews (operator prescription issuance/list, patient prescription list/detail/print/download, patient review create/edit, public doctor rating summaries/reviews, admin review moderation), and Phase 9 analytics: operator practice analytics page with summary cards, status breakdown, appointment/revenue trend charts, top departments and date-range filters, plus an admin Analytics tab with platform snapshot and activity metrics, provider verification overview, top departments/providers, revenue breakdown, paginated/filterable provider performance and date-range filters. The AI assistant remains unimplemented.
+Repository state: CareSync client includes the custom brand design system, authentication integration (email/password + Google OAuth), full Phase 5 catalog/discovery experience, a shared role-aware dashboard layout with desktop sidebar, topbar account menu and responsive mobile/tablet drawer, the global file-based image upload system, the Phase 6 booking experience (live public doctor availability/booking, patient appointments, operator slots/queue, admin appointment oversight), Phase 7 payment UI (patient payment status/countdown/Pay Now, payment history with verified receipts, Payment Success/Cancel/Failure result pages, admin read-only Transaction Audit), Phase 8 prescriptions & reviews (operator prescription issuance/list, patient prescription list/detail/print/download, patient review create/edit, public doctor rating summaries/reviews, admin review moderation), and Phase 9 analytics: operator practice analytics page with summary cards, status breakdown, appointment/revenue trend charts, top departments and date-range filters, plus an admin Analytics tab with platform snapshot and activity metrics, provider verification overview, top departments/providers, revenue breakdown, paginated/filterable provider performance and date-range filters. The AI assistant remains unimplemented. Two pre-Phase 10 corrections are also complete: the operator appointment detail dialog now shows informational payment status/amount/currency from stored appointment state, and the public navbar now exposes Home, Find Specialists, Clinics & Departments, How It Works, Why CareSync and AI Health Assistant with an honest placeholder page for the unimplemented assistant.
 
 ## Completed tasks
 
@@ -341,6 +341,27 @@ Repository state: CareSync client includes the custom brand design system, authe
 - **Limitations**: analytics remains UTC-only (no per-user timezone selection); `today`, `7d` and `30d` intentionally still exclude future-dated appointments; appointments in a future month/year require selecting that period or a custom range; no new preset (e.g. Upcoming/All time) was added.
 - **Verification**: see `Verification results` → `Analytics Future-Dated Appointment Range Fix`.
 
+### Pre-Phase 10 Corrections (post-Phase 9)
+- **Operator appointment payment details (Correction 1)**:
+  - Added an informational Payment card to the operator Appointment Queue `Appointment details` dialog in `src/components/operator/appointment-queue.tsx`, showing the stored `paymentStatus` badge (`Unpaid`, `Paid`, `Failed`, `Expired`), formatted consultation amount and currency (`$100.00` + `USD`), paid date when present, deadline/expired/failed/unpaid explanation, and an explicit note that appointment actions do not depend on payment status.
+  - Uses the authoritative server appointment fields (`paymentStatus`, `consultationFee`, `paymentCurrency`, `paidAt`, `paymentDeadline`); never infers Paid from Checkout Session creation or a success-page visit and never displays Stripe/transaction internals.
+  - Added `paymentCurrency` to the client `Appointment` type; server DTO now supplies the configured `PAYMENT_CURRENCY` (`usd`) for operator, patient and admin appointment responses.
+  - Opening Details now fetches fresh appointment detail via the existing `GET /operator/appointments/:id` wrapper, and the queue now refreshes on focus/visibility (`useRefreshOnFocus`) and updates the open dialog from the refreshed list, so payment status updates after payment completion without page reload.
+  - Unpaid appointments keep Confirm enabled and follow the existing server status transitions unchanged; no payment-based confirmation restrictions or authorization changes were added.
+- **Public navbar alignment (Correction 2)**:
+  - Updated `src/components/layout/site-header.tsx` so the public desktop and mobile navigation shows the requested labels/destinations: `Home` (`/`), `Find Specialists` (`/doctors`), `Clinics & Departments` (single menu item linking to existing `/clinics` and `/departments` routes), `How It Works` (`/#how-it-works`), `Why CareSync` (`/#why`) and `AI Health Assistant` (`/ai-health-assistant`).
+  - Added active-state handling for route links and the combined Clinics & Departments menu, preserved responsive mobile navigation (menu toggle, `aria-expanded`/`aria-controls`, closing on navigation), and kept Sign in/Get started and authenticated dashboard/sign-out actions.
+  - Added `src/app/(site)/ai-health-assistant/page.tsx`, an honest "Coming soon" informational placeholder explaining planned capabilities, privacy and emergency limitations, with links to existing care routes; no AI chat, diagnosis feature or invented API was implemented.
+- **Limitations**: backend payment statuses remain `unpaid|paid|failed|expired` (no separate `pending` state); amount uses the appointment consultation fee and configured `PAYMENT_CURRENCY` (`usd`) because the appointment DTO does not store a per-appointment currency/breakdown; the AI Health Assistant is only an entry-point placeholder until Phase 10 is approved.
+- **Verification**: see `Verification results` -> `Pre-Phase 10 Corrections`.
+
+### Changed / created files (Pre-Phase 10 Corrections)
+- `src/components/operator/appointment-queue.tsx`
+- `src/components/layout/site-header.tsx`
+- `src/types/appointments.ts`
+- `src/app/(site)/ai-health-assistant/page.tsx` (new)
+- `PROGRESS.md`
+
 ### Changed / created files (Analytics Future-Dated Appointment Range Fix)
 - `src/components/analytics/operator-analytics.tsx`
 - `src/components/analytics/admin-analytics.tsx`
@@ -395,6 +416,21 @@ Repository state: CareSync client includes the custom brand design system, authe
 - `PROGRESS.md`
 
 ## Verification results
+
+### Pre-Phase 10 Corrections (post-Phase 9)
+- `npx tsc --noEmit` — passed.
+- `npm run lint` — passed (0 errors, 0 warnings).
+- Production build — passed with the local Windows Smart App Control workaround (`NEXT_TEST_WASM_DIR`/`NEXT_TEST_WASM=1` + `npx next build --webpack`); generated routes include the new `/ai-health-assistant` page. Native Turbopack/SWC binaries are blocked by the local Application Control policy, so `next build`/`next dev` with Turbopack cannot run on this machine; the webpack fallback does not run the `@tailwindcss/turbopack` CSS loader, so local browser verification injected Tailwind CSS compiled with the installed `@tailwindcss/node`/`oxide` packages for layout/responsive assertions. No repo config or dependency was changed for this workaround.
+- Live API/DB + headless Chrome verification (`correction-verify.mjs`) — **44/44 checks passed**, covering:
+  - appointment APIs for operator/patient/admin include `paymentCurrency: "usd"` and the stored payment states `paid`/`failed`/`expired`/`unpaid` for seeded appointments;
+  - operator detail dialogs show Paid/Failed/Expired/Unpaid badges, `$100.00`, `USD`, paid date and explanatory/informational-only copy for each state, and expose no Stripe or transaction internals;
+  - an unpaid appointment with no transaction shows Unpaid and its Confirm button stays enabled; confirming through the UI succeeds (`status: confirmed`, `paymentStatus: unpaid`);
+  - opening Details fetches `GET /operator/appointments/:id` and shows a newly paid status even when the list snapshot was stale; with the detail dialog open, a focus/visibility refresh updates the displayed status from Unpaid to Paid after payment completion;
+  - desktop navbar shows Home, Find Specialists, Clinics & Departments (dropdown with `/clinics` and `/departments`), How It Works (`/#how-it-works`), Why CareSync (`/#why`) and AI Health Assistant (`/ai-health-assistant`), with active states and working hash navigation to existing home sections;
+  - mobile 390px navbar hides desktop links, opens/closes the accessible menu, includes all requested destinations plus Sign in/Get started when signed out and Open dashboard/Sign out when signed in, closes on link navigation, and has no horizontal overflow; AI Health Assistant placeholder shows Coming soon/In development/no-AI-chat copy, no chat inputs, and links to existing care routes;
+  - test cleanup removed only temporary users/provider/slots/appointments/transactions; baseline and post-cleanup counts matched (`user=6, providers=3, departments=6, appointments=12, transactions=5, reviews=1, slots=30, prescriptions=3`).
+- Phase 1–9 regression: `phase9-client-test.mjs` — **84/84 checks passed** (updated the temporary harness's old "Doctors" navbar-label assertion to the new "Find a verified doctor" page heading, since the public navbar label is now `Find Specialists` by requirement); `analytics-refresh-verify.mjs` — **45/45 checks passed**; server `phase9-server-test.mjs` — **99/99 checks passed**; server `npx tsc --noEmit` and `npm run build` passed.
+- No Git commits or pushes were performed; `.env` files were not modified and no secrets were printed. Phase 10 was not started.
 
 ### Analytics Future-Dated Appointment Range Fix (post-Phase 9 follow-up)
 - `npm run lint` — passed (0 errors, 0 warnings).
@@ -553,6 +589,7 @@ Repository state: CareSync client includes the custom brand design system, authe
 ## Pending tasks
 
 - Await explicit approval before starting Phase 10 (AI assistant or other next-phase work). Do not start automatically.
+- Pre-Phase 10 correction limitations: operator payment details are informational only and show the appointment consultation fee in the server-configured `PAYMENT_CURRENCY` (`usd`); payment statuses are limited to backend `unpaid`/`paid`/`failed`/`expired` (no `pending` state); payment info still requires an existing appointment and never gates status transitions; `/ai-health-assistant` is an informational placeholder only (no AI chat/backend integration).
 - Phase 9 limitations: date filters and displayed windows are UTC-only (no local timezone selector); custom ranges are capped at 366 inclusive days; admin snapshot metrics (users/providers/verification) are all-time and not date-filtered; charts are lightweight custom SVG bar charts (no line/pie charts, tooltips or chart library); no CSV/PDF export or scheduled reports; appointment, revenue and review metrics use distinct server date bases (`startAt`, paid `paidAt`, visible review `createdAt`), which the UI labels explicitly; operator analytics requires an approved active provider profile.
 - Phase 8 limitations: prescriptions are immutable once issued (no edit/void/refill endpoint); print/download documents are self-contained HTML (browser print dialog or HTML file download, no PDF generation); reviews can be edited repeatedly (`editedAt` updated) and keep their moderation visibility; reviews are only accepted for completed appointments with doctor providers (clinic appointments are not review-eligible); rating summary is recomputed synchronously on each review mutation with a per-provider revision guard (no scheduled re-aggregation job).
 - Phase 7 production setup (server-side): Stripe webhook endpoint registration, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` and success/cancel URL env vars live in the Express server repo; client needs no Stripe key because hosted Checkout is used. If a future client-side Stripe integration is added, only a publishable key belongs in `NEXT_PUBLIC_*` env.
