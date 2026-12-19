@@ -215,7 +215,7 @@ export function StatusDonut({ items }: { items: StatusCountItem[] }) {
     .join(", ")}`
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+    <div className="flex w-full min-w-0 flex-col items-center gap-5 sm:flex-row sm:items-center">
       <div
         role="img"
         aria-label={ariaLabel}
@@ -231,27 +231,29 @@ export function StatusDonut({ items }: { items: StatusCountItem[] }) {
           </span>
         </div>
       </div>
-      <ul className="grid w-full flex-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <ul className="grid w-full min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {items.map((item) => {
           const share =
             total > 0 ? Math.round((item.count / total) * 100) : 0
           return (
             <li
               key={item.status}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-2"
+              className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-2.5 py-2"
             >
-              <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <span
                   aria-hidden="true"
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ background: STATUS_COLORS[item.status] }}
                 />
-                {APPOINTMENT_STATUS_LABELS[item.status]}
+                <span className="min-w-0 break-words leading-tight">
+                  {APPOINTMENT_STATUS_LABELS[item.status]}
+                </span>
               </span>
-              <span className="text-xs font-bold text-foreground">
+              <span className="flex shrink-0 items-baseline gap-1 whitespace-nowrap text-right text-xs font-bold tabular-nums text-foreground">
                 {item.count}
                 {total > 0 ? (
-                  <span className="ml-1.5 font-medium text-muted-foreground">
+                  <span className="font-medium text-muted-foreground">
                     {share}%
                   </span>
                 ) : null}

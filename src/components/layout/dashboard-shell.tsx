@@ -57,7 +57,7 @@ export interface DashboardUser {
 
 type NavItemId =
   | "overview"
-  | "account"
+  | "profile-management"
   | "appointments"
   | "payment-history"
   | "prescriptions"
@@ -158,6 +158,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             href: "/admin?tab=reviews",
             icon: MessageSquareText,
           },
+          {
+            id: "profile-management",
+            label: "Profile Management",
+            href: "/profile",
+            icon: UserRound,
+          },
         ],
       },
     ]
@@ -211,9 +217,9 @@ function getNavSections(role: Role): DashboardNavSection[] {
             icon: BadgeCheck,
           },
           {
-            id: "account",
+            id: "profile-management",
             label: "Profile Management",
-            href: "/dashboard?section=account#account-details",
+            href: "/profile",
             icon: UserRound,
           },
         ],
@@ -262,9 +268,9 @@ function getNavSections(role: Role): DashboardNavSection[] {
           icon: Building2,
         },
         {
-          id: "account",
-          label: "Profile & Account",
-          href: "/dashboard?section=account#account-details",
+          id: "profile-management",
+          label: "Profile Management",
+          href: "/profile",
           icon: UserRound,
         },
       ],
@@ -278,7 +284,10 @@ function getActiveItemId(
   role: Role
 ): NavItemId | null {
   if (pathname === "/dashboard") {
-    return searchParams.get("section") === "account" ? "account" : "overview"
+    return "overview"
+  }
+  if (pathname === "/profile") {
+    return "profile-management"
   }
   if (pathname === "/operator/profile" || pathname.startsWith("/operator/profile/")) {
     return role === "operator" ? "operator-profile" : null
