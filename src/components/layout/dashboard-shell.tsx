@@ -105,6 +105,12 @@ const ROLE_COPY: Record<Role, { workspace: string; subtitle: string }> = {
   },
 }
 
+function getOverviewHref(role: Role): string {
+  if (role === "admin") return "/dashboard/admin"
+  if (role === "operator") return "/dashboard/operator"
+  return "/dashboard/patient"
+}
+
 function getNavSections(role: Role): DashboardNavSection[] {
   if (role === "admin") {
     return [
@@ -114,7 +120,7 @@ function getNavSections(role: Role): DashboardNavSection[] {
           {
             id: "overview",
             label: "Overview",
-            href: "/dashboard",
+            href: getOverviewHref(role),
             icon: LayoutDashboard,
           },
           {
@@ -178,7 +184,7 @@ function getNavSections(role: Role): DashboardNavSection[] {
           {
             id: "overview",
             label: "Overview",
-            href: "/dashboard",
+            href: getOverviewHref(role),
             icon: LayoutDashboard,
           },
           {
@@ -235,7 +241,7 @@ function getNavSections(role: Role): DashboardNavSection[] {
         {
           id: "overview",
           label: "Overview",
-          href: "/dashboard",
+          href: getOverviewHref(role),
           icon: LayoutDashboard,
         },
         {
@@ -284,7 +290,7 @@ function getActiveItemId(
   searchParams: URLSearchParams,
   role: Role
 ): NavItemId | null {
-  if (pathname === "/dashboard") {
+  if (pathname === "/dashboard" || pathname === getOverviewHref(role)) {
     return "overview"
   }
   if (pathname === "/profile") {
@@ -519,6 +525,7 @@ function DashboardShellContent({
 
   const role: Role = user.role ?? "user"
   const roleCopy = ROLE_COPY[role]
+  const overviewHref = getOverviewHref(role)
   const sections = getNavSections(role)
   const activeId = getActiveItemId(pathname, searchParams, role)
   const activeItem = sections
@@ -579,7 +586,7 @@ function DashboardShellContent({
     <div className="relative flex min-h-screen w-full bg-background">
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-border/60 bg-card/70 backdrop-blur-xl lg:flex">
         <div className="flex h-16 items-center border-b border-border/60 px-5">
-          <Logo href="/dashboard" />
+          <Logo href={overviewHref} />
         </div>
         <SidebarContent {...sidebarProps} />
       </aside>
@@ -664,7 +671,7 @@ function DashboardShellContent({
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem render={<Link href="/dashboard" />}>
+                  <DropdownMenuItem render={<Link href={overviewHref} />}>
                     <LayoutDashboard />
                     Overview
                   </DropdownMenuItem>
@@ -712,7 +719,7 @@ function DashboardShellContent({
             className="animate-drawer-in relative flex h-full w-[min(20rem,86vw)] flex-col border-r border-border/70 bg-card shadow-lift"
           >
             <div className="flex h-16 items-center justify-between border-b border-border/60 px-4">
-              <Logo href="/dashboard" size="sm" />
+              <Logo href={overviewHref} size="sm" />
               <Button
                 variant="ghost"
                 size="icon-sm"

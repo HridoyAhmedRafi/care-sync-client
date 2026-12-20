@@ -8,14 +8,31 @@ interface ApiEnvelope<T> {
   details?: unknown;
 }
 
+interface PublicFetchOptions {
+  method?: "GET" | "POST";
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
 /**
- * Fetches public catalog endpoints that do not require a Bearer token.
+ * Fetches public endpoints that do not require a Bearer token.
  */
-export async function publicFetch<T>(path: string): Promise<T> {
+export async function publicFetch<T>(
+  path: string,
+  options: PublicFetchOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
-      headers: { Accept: "application/json" },
+      method: options.method ?? "GET",
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
       credentials: "omit",
       cache: "no-store",
     });

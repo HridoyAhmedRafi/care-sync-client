@@ -12,9 +12,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 const ROLE_HOME_PATH: Record<Role, string> = {
-  user: "/dashboard",
-  operator: "/operator",
-  admin: "/admin",
+  user: "/dashboard/patient",
+  operator: "/dashboard/operator",
+  admin: "/dashboard/admin",
 };
 
 function isRole(value: unknown): value is Role {
@@ -28,6 +28,18 @@ function matchesRoute(pathname: string, route: string): boolean {
 function canAccessDashboardRoute(pathname: string, role: Role): boolean {
   if (pathname === "/dashboard" || pathname === "/profile") {
     return true;
+  }
+
+  if (matchesRoute(pathname, "/dashboard/patient")) {
+    return role === "user";
+  }
+
+  if (matchesRoute(pathname, "/dashboard/operator")) {
+    return role === "operator";
+  }
+
+  if (matchesRoute(pathname, "/dashboard/admin")) {
+    return role === "admin";
   }
 
   if (matchesRoute(pathname, "/operator")) {

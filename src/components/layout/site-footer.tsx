@@ -7,6 +7,8 @@ const platformLinks = [
   { href: "/#why", label: "Why CareSync" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#for-clinics", label: "For clinics" },
+  { href: "/about", label: "About Us" },
+  { href: "/contact", label: "Contact" },
 ]
 
 const accountLinks = [
@@ -35,7 +37,7 @@ export function SiteFooter() {
 
           <div>
             <h3 className="text-xs font-bold tracking-[0.16em] text-foreground uppercase">
-              Platform
+              Quick Links
             </h3>
             <ul className="mt-4 space-y-2.5">
               {platformLinks.map((link) => (
