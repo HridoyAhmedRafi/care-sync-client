@@ -13,7 +13,6 @@ import {
   Clock3,
   HeartPulse,
   LockKeyhole,
-  LogIn,
   Search,
   ShieldCheck,
   Sparkles,
@@ -122,28 +121,6 @@ export default function HomePage() {
               beautifully simple platform — from your first sign-in to every
               follow-up visit.
             </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button
-                size="lg"
-                className="h-12 px-6 text-base"
-                nativeButton={false}
-                render={<Link href="/register" />}
-              >
-                Create your account
-                <ArrowRight />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 px-6 text-base"
-                nativeButton={false}
-                render={<Link href="/login" />}
-              >
-                <LogIn />
-                Sign in
-              </Button>
-            </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
@@ -571,27 +548,6 @@ export default function HomePage() {
               Join as a patient in seconds, or apply as a Doctor / Clinic and let our
               team verify your practice.
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button
-                size="lg"
-                className="h-12 px-6 text-base"
-                nativeButton={false}
-                render={<Link href="/register" />}
-              >
-                Create your account
-                <ArrowRight />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 px-6 text-base"
-                nativeButton={false}
-                render={<Link href="/login" />}
-              >
-                <LogIn />
-                Sign in
-              </Button>
-            </div>
           </div>
         </div>
       </section>

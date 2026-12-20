@@ -3,7 +3,6 @@ import { cn } from "cn"
 import {
   CalendarCheck2,
   HeartPulse,
-  LockKeyhole,
   ShieldCheck,
   Sparkles,
   Video,
@@ -35,6 +34,7 @@ interface AuthShellProps {
   subheadline?: string
   highlights?: typeof defaultHighlights
   panelFooter?: string
+  alignPanelToForm?: boolean
 }
 
 export function AuthShell({
@@ -44,6 +44,7 @@ export function AuthShell({
   subheadline = "CareSync brings appointments, clinicians and follow-ups into one calm, secure space — so you can focus on feeling better.",
   highlights = defaultHighlights,
   panelFooter = "Trusted by patients, doctors and clinics to keep care coordinated.",
+  alignPanelToForm = false,
 }: AuthShellProps) {
   return (
     <section className="relative flex flex-1 overflow-hidden">
@@ -54,7 +55,12 @@ export function AuthShell({
       </div>
 
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-stretch lg:gap-12 lg:px-8 lg:py-10">
-        <aside className="relative hidden min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] bg-brand-deep p-10 text-white shadow-lift lg:flex xl:p-12">
+        <aside
+          className={cn(
+            "relative hidden min-h-[640px] flex-col justify-between overflow-hidden rounded-[2rem] bg-brand-deep p-10 text-white shadow-lift lg:flex xl:p-12",
+            alignPanelToForm && "lg:col-start-1 lg:row-start-1"
+          )}
+        >
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute inset-0 bg-gradient-to-br from-brand-deep via-primary-strong to-primary dark:via-brand-deep dark:to-brand-deep" />
             <div className="absolute inset-0 bg-dots-soft opacity-20" />
@@ -147,7 +153,12 @@ export function AuthShell({
           </div>
         </aside>
 
-        <div className="flex flex-col justify-center">
+        <div
+          className={cn(
+            "flex flex-col justify-center",
+            alignPanelToForm && "lg:contents"
+          )}
+        >
           <div className="relative mb-6 overflow-hidden rounded-3xl bg-brand-deep p-6 text-white shadow-lift lg:hidden">
             <div
               aria-hidden="true"
@@ -168,12 +179,21 @@ export function AuthShell({
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-md py-2 lg:py-0">{children}</div>
-
-          <p className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-            <LockKeyhole className="size-3.5 shrink-0 text-primary" />
-            Your session is protected with encrypted cookies and short-lived access tokens.
-          </p>
+          <div
+            className={cn(
+              "mx-auto w-full max-w-md py-2 lg:py-0",
+              alignPanelToForm && "lg:contents"
+            )}
+          >
+            <div
+              className={cn(
+                "mx-auto w-full max-w-md",
+                alignPanelToForm && "lg:col-start-2 lg:row-start-1"
+              )}
+            >
+              {children}
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -41,19 +41,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ACCOUNT_TYPES: Array<{
   value: AccountType
   title: string
-  description: string
   icon: typeof UserRound
 }> = [
   {
     value: "patient",
     title: "Patient",
-    description: "Book visits, join telehealth calls and keep your care in one place.",
     icon: UserRound,
   },
   {
     value: "doctor",
     title: "Doctor / Clinic",
-    description: "Apply as a provider. Operator access unlocks after admin approval.",
     icon: Stethoscope,
   },
 ]
@@ -62,6 +59,7 @@ interface FieldErrors {
   name?: string
   email?: string
   password?: string
+  image?: string
 }
 
 interface RegisteredAccount {
@@ -141,6 +139,9 @@ export function RegisterForm() {
     } else if (password.length < 8) {
       nextErrors.password = "Password must be at least 8 characters long."
     }
+    if (!imageFile) {
+      nextErrors.image = "Upload a profile photo to continue."
+    }
     setFieldErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }
@@ -151,6 +152,9 @@ export function RegisterForm() {
       setImageFile(file)
       setImagePreview(preview)
       setRegisteredImageError(null)
+      setFieldErrors((previous) =>
+        previous.image ? { ...previous, image: undefined } : previous
+      )
     } catch {
       toast.error("Could not read the selected image", {
         description: "Choose another image file and try again.",
@@ -162,6 +166,10 @@ export function RegisterForm() {
     setImageFile(null)
     setImagePreview(null)
     setRegisteredImageError(null)
+    setFieldErrors((previous) => ({
+      ...previous,
+      image: "Upload a profile photo to continue.",
+    }))
   }
 
   const uploadAndSaveUserImage = async (file: File): Promise<string> => {
@@ -177,6 +185,15 @@ export function RegisterForm() {
     event.preventDefault()
     setError(null)
     if (!validate()) return
+
+    const selectedImage = imageFile
+    if (!selectedImage) {
+      setFieldErrors((previous) => ({
+        ...previous,
+        image: "Upload a profile photo to continue.",
+      }))
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -197,26 +214,34 @@ export function RegisterForm() {
 
       clearAccessToken()
 
+      setImageUploading(true)
       let uploadedImageUrl = ""
-      if (imageFile) {
-        setImageUploading(true)
-        try {
-          uploadedImageUrl = await uploadAndSaveUserImage(imageFile)
-          setRegisteredImageError(null)
-        } catch (err) {
-          const message =
-            err instanceof ApiClientError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : "Please try again."
-          setRegisteredImageError(message)
-          toast.error("Account created, but photo upload failed", {
-            description: message,
-          })
-        } finally {
-          setImageUploading(false)
+      try {
+        uploadedImageUrl = await uploadAndSaveUserImage(selectedImage)
+        if (!uploadedImageUrl) {
+          throw new Error("Unable to save your profile photo.")
         }
+        setRegisteredImageError(null)
+      } catch (err) {
+        const message =
+          err instanceof ApiClientError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Please try again."
+        setRegisteredImageError(message)
+        setRegistered({
+          name: name.trim(),
+          email: email.trim(),
+          imageUrl: "",
+          accountType,
+        })
+        toast.error("Account created, but photo upload failed", {
+          description: message,
+        })
+        return
+      } finally {
+        setImageUploading(false)
       }
 
       setRegistered({
@@ -246,7 +271,9 @@ export function RegisterForm() {
     try {
       const url = await uploadAndSaveUserImage(imageFile)
       setRegistered((current) => (current ? { ...current, imageUrl: url } : current))
-      toast.success("Profile photo uploaded")
+      toast.success("Profile photo uploaded", {
+        description: "Your CareSync signup is complete.",
+      })
     } catch (err) {
       const message =
         err instanceof ApiClientError
@@ -283,6 +310,86 @@ export function RegisterForm() {
       toast.error("Connection problem", { description: message })
       setGoogleLoading(false)
     }
+  }
+
+  if (registered && !registered.imageUrl) {
+    return (
+      <AuthShell
+        badge="One last step"
+        headline={
+          <>
+            Almost there,
+            <br />
+            <span className="font-display text-[1.12em] font-normal text-brand-mint italic">
+              add your photo.
+            </span>
+          </>
+        }
+      >
+        <AuthCard className="animate-scale-in">
+          <div className="flex flex-col items-center text-center">
+            <span className="relative mb-5 inline-flex size-16 items-center justify-center rounded-2xl bg-warning/15 text-warning">
+              <AlertCircle className="relative size-7" />
+            </span>
+            <p className="text-[11px] font-bold tracking-[0.16em] text-primary uppercase">
+              Photo upload required
+            </p>
+            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-foreground">
+              Finish setting up, {registered.name.split(" ")[0]}!
+            </h1>
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Your account was created, but your required profile photo could not be
+              uploaded. Retry the upload to complete your signup.
+            </p>
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-border/70 bg-muted/30 p-4">
+            <div className="flex items-center gap-3">
+              <Avatar className="size-11">
+                <AvatarFallback className="bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-bold text-white dark:text-brand-deep">
+                  {getInitials(registered.name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {registered.name}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{registered.email}</p>
+              </div>
+            </div>
+          </div>
+
+          <Alert variant="destructive" className="mt-4">
+            <AlertCircle />
+            <AlertDescription className="space-y-2.5">
+              <p>
+                The profile photo could not be uploaded:{" "}
+                {registeredImageError ?? "Please try again."}
+              </p>
+              {imageFile ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleRetryImageUpload()}
+                  disabled={imageUploading}
+                >
+                  {imageUploading ? (
+                    <Spinner className="size-3.5 [&>span:first-child]:border-current/25 [&>span:last-child]:border-t-current" />
+                  ) : null}
+                  {imageUploading ? "Uploading..." : "Retry photo upload"}
+                </Button>
+              ) : null}
+            </AlertDescription>
+          </Alert>
+
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-primary" />
+            You are already signed in on this device.
+          </p>
+        </AuthCard>
+      </AuthShell>
+    )
   }
 
   if (registered) {
@@ -479,6 +586,7 @@ export function RegisterForm() {
   return (
     <AuthShell
       badge="Join CareSync"
+      alignPanelToForm
       headline={
         <>
           Your health,
@@ -543,9 +651,6 @@ export function RegisterForm() {
                     </span>
                     <span className="mt-3 block text-sm font-bold text-foreground">
                       {option.title}
-                    </span>
-                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                      {option.description}
                     </span>
                     {selected ? (
                       <CheckCircle2 className="absolute top-3.5 right-3.5 size-5 text-primary" />
@@ -661,18 +766,20 @@ export function RegisterForm() {
 
             <ImageUploadField
               id="register-image"
-              label="Profile photo (optional)"
+              label="Profile photo"
+              required
               value={imagePreview}
               fallback={getInitials(name || "Care Sync")}
               onSelectFile={handleImageSelect}
               onRemove={imageFile ? handleImageRemove : undefined}
               disabled={submitting}
               uploading={imageUploading}
+              error={fieldErrors.image}
               previewAlt="Profile preview"
               uploadLabel="Upload photo"
               replaceLabel="Change photo"
               removeLabel="Remove photo"
-              hint="Upload a PNG, JPG, WebP or GIF up to 5 MB from your device to personalize your avatar. Only public profile photos belong here — never upload IDs or medical documents."
+              hint="Upload a PNG, JPG, WebP or GIF up to 5 MB from your device to personalize your avatar."
             />
           </div>
 
@@ -743,11 +850,6 @@ export function RegisterForm() {
           </Link>
         </div>
       </AuthCard>
-
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-        <ShieldCheck className="size-3.5 text-primary" />
-        Your details are encrypted in transit and never sold or shared.
-      </p>
     </AuthShell>
   )
 }

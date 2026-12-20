@@ -14,7 +14,7 @@ import {
   readAuthErrorFromQuery,
 } from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
-import { AlertCircle, ArrowRight, Mail, ShieldCheck } from "lucide-react"
+import { AlertCircle, ArrowRight, Mail } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -251,11 +251,6 @@ export function LoginForm() {
           </Link>
         </div>
       </AuthCard>
-
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-        <ShieldCheck className="size-3.5 text-primary" />
-        Doctors and clinics are verified by an administrator before gaining access.
-      </p>
     </AuthShell>
   )
 }
