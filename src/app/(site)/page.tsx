@@ -2,7 +2,9 @@ import { Logo } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { HeroSearch } from "@/components/home/hero-search"
 import { HomeDiscovery } from "@/components/home/home-discovery"
+import { TrustFeedback } from "@/components/home/trust-feedback"
 import {
   ArrowRight,
   BadgeCheck,
@@ -73,21 +75,31 @@ const features = [
 const steps = [
   {
     number: "01",
-    title: "Create your account",
+    title: "Find Doctor",
     description:
-      "Choose Patient or Doctor / Clinic, add your details and an optional profile photo. Your role is assigned securely by our server.",
+      "Search verified specialists by specialty and city, compare consultation fees and choose the right doctor for your needs.",
+    icon: Search,
   },
   {
     number: "02",
-    title: "Verify your access",
+    title: "Pick Slot",
     description:
-      "Patient accounts are ready instantly. Doctor and Clinic applications enter a review queue for administrator approval.",
+      "Choose an available date, time and consultation mode — in-person or online — from the doctor's live schedule.",
+    icon: CalendarCheck2,
   },
   {
     number: "03",
-    title: "Step into your dashboard",
+    title: "Instant Payment",
     description:
-      "See your profile, role and approval status at a glance, then move into the workspace that matches your access level.",
+      "Confirm your booking with a secure, transparent checkout and receive an instant payment confirmation.",
+    icon: Wallet,
+  },
+  {
+    number: "04",
+    title: "Get Consultation",
+    description:
+      "Meet your doctor at the scheduled time and keep track of prescriptions, follow-ups and payment history in your dashboard.",
+    icon: Video,
   },
 ]
 
@@ -122,7 +134,9 @@ export default function HomePage() {
               follow-up visit.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs font-medium text-muted-foreground">
+            <HeroSearch />
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 text-primary" />
                 Patient sign-up in seconds
@@ -347,35 +361,43 @@ export default function HomePage() {
               How it works
             </p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Getting started takes less than a minute
+              Getting care takes four simple steps
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Three clear steps from your first visit to a workspace tailored to your
-              role.
+              From finding the right specialist to your consultation, every
+              step stays clear and connected.
             </p>
           </div>
 
-          <div className="relative mt-12 grid gap-5 md:grid-cols-3">
+          <div className="relative mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div
               aria-hidden="true"
-              className="absolute top-12 right-[16%] left-[16%] hidden border-t-2 border-dashed border-primary/20 md:block"
+              className="absolute top-12 right-[12%] left-[12%] hidden border-t-2 border-dashed border-primary/20 lg:block"
             />
-            {steps.map((step) => (
-              <div
-                key={step.number}
-                className="relative rounded-3xl border border-border/70 bg-card p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30"
-              >
-                <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-extrabold text-white shadow-glow dark:text-brand-deep">
-                  {step.number}
-                </span>
-                <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {step.description}
-                </p>
-              </div>
-            ))}
+            {steps.map((step) => {
+              const Icon = step.icon
+              return (
+                <div
+                  key={step.number}
+                  className="relative rounded-3xl border border-border/70 bg-card p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-primary/30"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="relative inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-teal to-primary-strong text-sm font-extrabold text-white shadow-glow dark:text-brand-deep">
+                      {step.number}
+                    </span>
+                    <span className="inline-flex size-9 items-center justify-center rounded-xl border border-primary/15 bg-primary-soft text-primary-strong">
+                      <Icon className="size-4.5" />
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {step.description}
+                  </p>
+                </div>
+              )
+            })}
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -399,7 +421,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="for-clinics" className="scroll-mt-20 py-16 sm:py-20 lg:py-24">
+      <TrustFeedback />
+
+      <section id="for-clinics" className="scroll-mt-20 border-t border-border/60 py-16 sm:py-20 lg:py-24">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[2.5rem] bg-brand-deep p-7 text-white shadow-lift sm:p-10 lg:p-14">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">

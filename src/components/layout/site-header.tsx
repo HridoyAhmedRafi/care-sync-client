@@ -21,6 +21,8 @@ import { cn } from "cn";
 import {
   ArrowRight,
   Building2,
+  CalendarClock,
+  CalendarDays,
   ChevronDown,
   LayoutDashboard,
   LayoutGrid,
@@ -28,6 +30,7 @@ import {
   LogOut,
   Menu,
   Sparkles,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -85,6 +88,59 @@ function getInitials(name?: string) {
   return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "CS";
 }
 
+function getRoleDashboardHref(role: Role) {
+  if (role === "admin") return "/dashboard/admin";
+  if (role === "operator") return "/dashboard/operator";
+  return "/dashboard/patient";
+}
+
+function getRoleMenuLinks(role: Role): CareNavLink[] {
+  const dashboardLink: CareNavLink = {
+    href: getRoleDashboardHref(role),
+    label: "Dashboard",
+    icon: LayoutDashboard,
+  };
+  const profileLink: CareNavLink = {
+    href: "/profile",
+    label: "Profile Settings",
+    icon: UserRound,
+  };
+
+  if (role === "admin") {
+    return [
+      dashboardLink,
+      {
+        href: "/admin?tab=appointments",
+        label: "Appointment Oversight",
+        icon: CalendarClock,
+      },
+      profileLink,
+    ];
+  }
+
+  if (role === "operator") {
+    return [
+      dashboardLink,
+      {
+        href: "/operator/appointments",
+        label: "Schedule Queue",
+        icon: CalendarClock,
+      },
+      profileLink,
+    ];
+  }
+
+  return [
+    dashboardLink,
+    {
+      href: "/appointments",
+      label: "My Appointments",
+      icon: CalendarDays,
+    },
+    profileLink,
+  ];
+}
+
 export function SiteHeader() {
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
@@ -94,6 +150,7 @@ export function SiteHeader() {
 
   const user = session?.user as SessionUser | undefined;
   const role: Role = user?.role ?? "user";
+  const roleMenuLinks = getRoleMenuLinks(role);
   const careLinksActive = clinicDepartmentLinks.some((link) =>
     isLinkActive(pathname, link.href),
   );
@@ -268,10 +325,18 @@ export function SiteHeader() {
                     </DropdownMenuLabel>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem render={<Link href="/dashboard" />}>
-                    <LayoutDashboard />
-                    Open dashboard
-                  </DropdownMenuItem>
+                  {roleMenuLinks.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <DropdownMenuItem
+                        key={link.href}
+                        render={<Link href={link.href} />}
+                      >
+                        <Icon />
+                        {link.label}
+                      </DropdownMenuItem>
+                    );
+                  })}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -279,7 +344,7 @@ export function SiteHeader() {
                     disabled={signingOut}
                   >
                     <LogOut />
-                    {signingOut ? "Signing out..." : "Sign out"}
+                    {signingOut ? "Signing out..." : "Log out"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -427,26 +492,29 @@ export function SiteHeader() {
           <div className="mt-4 grid gap-2 border-t border-border/60 pt-4">
             {user ? (
               <>
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href="/dashboard"
-                      onClick={() => setMobileOpen(false)}
-                    />
-                  }
-                >
-                  <LayoutDashboard />
-                  Open dashboard
-                </Button>
+                <div className="grid gap-1">
+                  {roleMenuLinks.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted"
+                      >
+                        <Icon className="size-4" />
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
                 <Button
                   variant="outline"
                   onClick={() => void handleSignOut()}
                   disabled={signingOut}
                 >
                   <LogOut />
-                  {signingOut ? "Signing out..." : "Sign out"}
+                  {signingOut ? "Signing out..." : "Log out"}
                 </Button>
               </>
             ) : (
