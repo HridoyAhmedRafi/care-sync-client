@@ -1,5 +1,5 @@
 import type { AuthProviders } from "@/types/auth";
-import { API_BASE_URL } from "./auth-client";
+import { API_BASE_URL, AUTH_BASE_URL } from "./auth-client";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -51,7 +51,7 @@ function getTokenExpiry(token: string): number | null {
 
 async function requestAccessToken(): Promise<string | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/auth/token`, {
+    const response = await fetch(`${AUTH_BASE_URL}/api/auth/token`, {
       method: "GET",
       credentials: "include",
     });
