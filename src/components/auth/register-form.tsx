@@ -18,6 +18,10 @@ import {
 } from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
 import { readFileAsDataUrl, uploadImageFile } from "@/lib/image-upload"
+import {
+  getSignupPasswordError,
+  SIGNUP_PASSWORD_MIN_LENGTH,
+} from "@/lib/password-validation"
 import type { AccountType } from "@/types/auth"
 import { cn } from "cn"
 import {
@@ -77,9 +81,9 @@ function getInitials(name: string) {
 function getPasswordStrength(password: string) {
   if (!password) return { score: 0, label: "Enter a password" }
   let score = 0
-  if (password.length >= 8) score += 1
-  if (password.length >= 12) score += 1
+  if (password.length >= SIGNUP_PASSWORD_MIN_LENGTH) score += 1
   if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1
+  if (password.length >= 10) score += 1
   if (/\d/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1
   const labels = ["Too short", "Weak", "Fair", "Good", "Strong"]
   return { score, label: labels[score] }
@@ -136,8 +140,11 @@ export function RegisterForm() {
     }
     if (!password) {
       nextErrors.password = "Create a password."
-    } else if (password.length < 8) {
-      nextErrors.password = "Password must be at least 8 characters long."
+    } else {
+      const passwordError = getSignupPasswordError(password)
+      if (passwordError) {
+        nextErrors.password = passwordError
+      }
     }
     if (!imageFile) {
       nextErrors.image = "Upload a profile photo to continue."
@@ -714,13 +721,13 @@ export function RegisterForm() {
                 id="register-password"
                 label="Password"
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder={`At least ${SIGNUP_PASSWORD_MIN_LENGTH} characters, A-Z and a-z`}
                 value={password}
                 error={fieldErrors.password}
                 hint={
                   password
                     ? undefined
-                    : "Use at least 8 characters for a secure account."
+                    : "Use at least 6 characters with one uppercase and one lowercase letter."
                 }
                 onChange={(event) => {
                   setPassword(event.target.value)

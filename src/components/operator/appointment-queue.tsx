@@ -708,6 +708,16 @@ export function AppointmentQueue() {
                         <p className="text-xs text-muted-foreground">
                           {detailTarget.patient.email}
                         </p>
+                        {detailTarget.patient.phone ? (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Phone: {detailTarget.patient.phone}
+                          </p>
+                        ) : null}
+                        {detailTarget.patient.bio ? (
+                          <p className="mt-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
+                            {detailTarget.patient.bio}
+                          </p>
+                        ) : null}
                       </>
                     ) : (
                       <p className="mt-1 text-sm text-muted-foreground">Unavailable</p>

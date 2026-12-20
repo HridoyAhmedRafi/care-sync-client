@@ -6,20 +6,38 @@ repository contains the Next.js web client; the API is maintained separately in
 
 ## Features
 
-- Patient and Doctor/Clinic registration, email/password authentication, and
-  optional Google sign-in.
+- Patient and Doctor/Clinic registration with signup password validation (at
+  least 6 characters including one uppercase and one lowercase letter),
+  email/password authentication, and optional Google sign-in.
+- Role-aware dashboards and navigation for patients, operators, and admins.
 - Doctor and clinic discovery, department browsing, appointment booking, and
   patient appointment management.
-- Operator tools for profiles, availability, appointments, prescriptions,
-  reviews, and analytics.
-- Admin tools for operator/provider approval, appointment oversight, review
-  moderation, payment audit, and platform analytics.
+- Profile management for name, photo, and optional bio and phone number.
+- Operator tools for profiles, availability, appointments with patient contact
+  details, prescriptions, reviews, and analytics.
+- Admin tools for operator/provider approval, user role management, department
+  management, appointment oversight, review moderation, payment audit, and
+  platform analytics.
+- Public About and Contact pages; support tickets are submitted through the API.
 - Stripe-hosted checkout and the patient AI Health Assistant, both backed by the
   Express API. Gemini requests and all provider API keys remain server-side.
 - Branded loading, empty, not-found, and error states.
 
 The client does not connect to MongoDB or implement authentication endpoints.
 Authentication and authorization are owned by the API.
+
+### Live deployment
+
+- Client: <https://care-sync-client-tawny.vercel.app>
+- API: <https://care-sync-server-iota.vercel.app>
+
+### Demo and placeholder content
+
+No default test accounts or credentials are bundled in this repository. Create a
+local account through the signup form, or seed an admin locally with the server's
+`npm run seed:admin` command and your own environment values. Homepage trust
+metrics and testimonials are clearly labeled illustrative content, and footer
+social links are placeholder links (`href="#"`).
 
 ## Technology
 
@@ -96,7 +114,10 @@ in its `CLIENT_URL` setting. For local sign-in, ensure that setting includes
 | `npm run lint` | Run ESLint |
 | `npx tsc --noEmit` | Run TypeScript checking; generated Next route types may require running dev or build first |
 
-There is no client test script configured in `package.json`.
+There is no client test script configured in `package.json`. The GitHub Actions
+workflow in `.github/workflows/ci.yml` runs TypeScript checking, ESLint, and the
+production build on pushes and pull requests. It uses Node.js 22, installs with
+`npm ci`, contains no secrets, and does not deploy anything.
 
 ## Environment
 

@@ -7,6 +7,8 @@ export interface UserProfile {
   name: string;
   email: string;
   image: string | null;
+  bio: string | null;
+  phone: string | null;
   role: Role;
   accountType: AccountType;
   approvalStatus: ApprovalStatus;

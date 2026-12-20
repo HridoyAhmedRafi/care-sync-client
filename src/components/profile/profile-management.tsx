@@ -15,12 +15,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
 import { ApiClientError, apiFetch } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
 import { uploadImageFile } from "@/lib/image-upload"
 import { updateMyProfile } from "@/lib/profile"
 import type { UserProfile } from "@/types/auth"
-import { AlertCircle, BadgeCheck, Mail, Save, ShieldCheck, UserRound } from "lucide-react"
+import { AlertCircle, BadgeCheck, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
@@ -39,6 +40,8 @@ export function ProfileManagement() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [name, setName] = useState("")
   const [image, setImage] = useState<string | null>(null)
+  const [bio, setBio] = useState("")
+  const [phone, setPhone] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -54,6 +57,8 @@ export function ProfileManagement() {
         setProfile(user)
         setName(user.name)
         setImage(user.image)
+        setBio(user.bio ?? "")
+        setPhone(user.phone ?? "")
         setError(null)
       })
       .catch((cause) => {
@@ -99,10 +104,17 @@ export function ProfileManagement() {
     setSaving(true)
     setError(null)
     try {
-      const updated = await updateMyProfile({ name: name.trim(), image })
+      const updated = await updateMyProfile({
+        name: name.trim(),
+        image,
+        bio: bio.trim() || null,
+        phone: phone.trim() || null,
+      })
       setProfile(updated)
       setName(updated.name)
       setImage(updated.image)
+      setBio(updated.bio ?? "")
+      setPhone(updated.phone ?? "")
       await refetchSession({ query: { disableCookieCache: true } })
       toast.success("Profile updated")
     } catch (cause) {
@@ -191,6 +203,41 @@ export function ProfileManagement() {
                 onChange={(event) => setName(event.target.value)}
                 aria-invalid={Boolean(error && name.trim().length < 2)}
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-phone">Phone number (optional)</Label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="profile-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={40}
+                  placeholder="Add a contact number for your care team"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Optional. Only providers you book with can see this on your appointments.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="profile-bio">Bio (optional)</Label>
+              <Textarea
+                id="profile-bio"
+                maxLength={500}
+                rows={4}
+                placeholder="Share a short note for your care team"
+                value={bio}
+                onChange={(event) => setBio(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {bio.length}/500 characters. Optional — leave blank to remove it.
+              </p>
             </div>
 
             <div className="space-y-2">

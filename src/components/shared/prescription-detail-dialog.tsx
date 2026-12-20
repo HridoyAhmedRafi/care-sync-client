@@ -235,6 +235,16 @@ export function PrescriptionDetailDialog({
                   <p className="text-xs text-muted-foreground">
                     {prescription.patient.email}
                   </p>
+                  {prescription.patient.phone ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Phone: {prescription.patient.phone}
+                    </p>
+                  ) : null}
+                  {prescription.patient.bio ? (
+                    <p className="mt-2 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
+                      {prescription.patient.bio}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>

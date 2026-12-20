@@ -4,6 +4,7 @@ import { AdminAnalytics } from "@/components/analytics/admin-analytics"
 import { AdminAppointments } from "@/components/admin/admin-appointments"
 import { AdminReviews } from "@/components/admin/admin-reviews"
 import { AdminTransactions } from "@/components/admin/admin-transactions"
+import { AdminUsers } from "@/components/admin/admin-users"
 import { DepartmentManager } from "@/components/admin/department-manager"
 import { OperatorApprovals } from "@/components/admin/operator-approvals"
 import { ProviderReview } from "@/components/admin/provider-review"
@@ -17,6 +18,7 @@ import {
   LayoutGrid,
   MessageSquareText,
   ShieldCheck,
+  UserCog,
   UsersRound,
 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -25,6 +27,7 @@ type AdminTab =
   | "providers"
   | "departments"
   | "operators"
+  | "users"
   | "appointments"
   | "transactions"
   | "reviews"
@@ -53,6 +56,12 @@ const TABS: Array<{
     label: "Operator accounts",
     hint: "Account-level approvals",
     icon: UsersRound,
+  },
+  {
+    id: "users",
+    label: "User roles",
+    hint: "Manage patient, operator & admin roles",
+    icon: UserCog,
   },
   {
     id: "appointments",
@@ -84,6 +93,7 @@ function parseTab(value: string | null): AdminTab {
   if (
     value === "departments" ||
     value === "operators" ||
+    value === "users" ||
     value === "appointments" ||
     value === "transactions" ||
     value === "reviews" ||
@@ -110,7 +120,7 @@ export function AdminConsole() {
       <PageHeader
         eyebrow="Administration"
         title="Admin console"
-        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features, oversee platform appointments, audit payment transactions, moderate patient reviews and monitor platform analytics."
+        description="Verify provider profiles, manage the department catalog, control which Doctor / Clinic accounts can access operator features, review and change platform user roles, oversee platform appointments, audit payment transactions, moderate patient reviews and monitor platform analytics."
         icon={ShieldCheck}
       />
 
@@ -172,6 +182,7 @@ export function AdminConsole() {
         {tab === "providers" ? <ProviderReview /> : null}
         {tab === "departments" ? <DepartmentManager /> : null}
         {tab === "operators" ? <OperatorApprovals /> : null}
+        {tab === "users" ? <AdminUsers /> : null}
         {tab === "appointments" ? <AdminAppointments /> : null}
         {tab === "transactions" ? <AdminTransactions /> : null}
         {tab === "reviews" ? <AdminReviews /> : null}
