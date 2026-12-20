@@ -294,6 +294,7 @@ export function AdminUsers() {
                       <TableHead>User</TableHead>
                       <TableHead>Joined</TableHead>
                       <TableHead>Current role</TableHead>
+                      <TableHead>Account status</TableHead>
                       <TableHead className="text-right">Change role</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -333,10 +334,14 @@ export function AdminUsers() {
                           <TableCell>
                             <div className="flex flex-wrap items-center gap-2">
                               <RoleBadge role={user.role} />
-                              {user.role === "operator" ? (
-                                <ApprovalStatusBadge status={user.approvalStatus} />
-                              ) : null}
                             </div>
+                          </TableCell>
+                          <TableCell>
+                            {user.role === "operator" ? (
+                              <ApprovalStatusBadge status={user.approvalStatus} />
+                            ) : (
+                              <Badge variant="success">Approved</Badge>
+                            )}
                           </TableCell>
                           <TableCell>
                             <div className="ml-auto max-w-44">
@@ -388,7 +393,9 @@ export function AdminUsers() {
                             <RoleBadge role={user.role} />
                             {user.role === "operator" ? (
                               <ApprovalStatusBadge status={user.approvalStatus} />
-                            ) : null}
+                            ) : (
+                              <Badge variant="success">Approved</Badge>
+                            )}
                             <span className="text-[11px] text-muted-foreground">
                               Joined {formatDate(user.createdAt)}
                             </span>

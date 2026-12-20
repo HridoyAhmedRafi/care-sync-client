@@ -41,6 +41,7 @@ import {
   Stethoscope,
   UserRound,
   UsersRound,
+  UserCog,
   X,
 } from "lucide-react"
 import Link from "next/link"
@@ -77,6 +78,7 @@ type NavItemId =
   | "admin-transactions"
   | "admin-reviews"
   | "admin-analytics"
+  | "admin-users"
 
 interface DashboardNavItem {
   id: NavItemId
@@ -134,6 +136,12 @@ function getNavSections(role: Role): DashboardNavSection[] {
             label: "Operator Management",
             href: "/admin?tab=operators",
             icon: UsersRound,
+          },
+          {
+            id: "admin-users",
+            label: "User Management",
+            href: "/admin/users",
+            icon: UserCog,
           },
           {
             id: "admin-providers",
@@ -345,6 +353,9 @@ function getActiveItemId(
     if (tab === "reviews") return "admin-reviews"
     if (tab === "analytics") return "admin-analytics"
     return "admin-providers"
+  }
+  if (pathname === "/admin/users" || pathname.startsWith("/admin/users/")) {
+    return role === "admin" ? "admin-users" : null
   }
   if (pathname === "/doctors" || pathname.startsWith("/doctors/")) {
     return "doctors"

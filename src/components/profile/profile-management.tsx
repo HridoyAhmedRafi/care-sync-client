@@ -19,7 +19,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { ApiClientError, apiFetch } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
 import { uploadImageFile } from "@/lib/image-upload"
-import { updateMyProfile } from "@/lib/profile"
+import {
+  fetchMyMedicalHistory,
+  updateMyMedicalHistory,
+  updateMyProfile,
+} from "@/lib/profile"
 import type { UserProfile } from "@/types/auth"
 import { AlertCircle, BadgeCheck, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react"
 import Link from "next/link"
@@ -42,6 +46,7 @@ export function ProfileManagement() {
   const [image, setImage] = useState<string | null>(null)
   const [bio, setBio] = useState("")
   const [phone, setPhone] = useState("")
+  const [medicalHistory, setMedicalHistory] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -77,6 +82,26 @@ export function ProfileManagement() {
     }
   }, [reloadKey])
 
+  useEffect(() => {
+    if (profile?.role !== "user") return
+    let active = true
+    fetchMyMedicalHistory()
+      .then((value) => {
+        if (active) setMedicalHistory(value ?? "")
+      })
+      .catch((cause) => {
+        if (!active) return
+        const message =
+          cause instanceof ApiClientError
+            ? cause.message
+            : "Unable to load your medical history."
+        setError(message)
+      })
+    return () => {
+      active = false
+    }
+  }, [profile?.role])
+
   const handleImageSelect = async (file: File) => {
     setUploading(true)
     setImageError(null)
@@ -110,6 +135,9 @@ export function ProfileManagement() {
         bio: bio.trim() || null,
         phone: phone.trim() || null,
       })
+      if (profile.role === "user") {
+        await updateMyMedicalHistory(medicalHistory.trim() || null)
+      }
       setProfile(updated)
       setName(updated.name)
       setImage(updated.image)
@@ -239,6 +267,26 @@ export function ProfileManagement() {
                 {bio.length}/500 characters. Optional — leave blank to remove it.
               </p>
             </div>
+
+            {profile.role === "user" ? (
+              <div className="space-y-2">
+                <Label htmlFor="profile-medical-history">
+                  Medical history (optional)
+                </Label>
+                <Textarea
+                  id="profile-medical-history"
+                  maxLength={2000}
+                  rows={5}
+                  placeholder="Add allergies, ongoing conditions, or relevant care history"
+                  value={medicalHistory}
+                  onChange={(event) => setMedicalHistory(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {medicalHistory.length}/2000 characters. This is private to you and
+                  providers associated with your appointments.
+                </p>
+              </div>
+            ) : null}
 
             <div className="space-y-2">
               <Label htmlFor="profile-email">Email address (read-only)</Label>

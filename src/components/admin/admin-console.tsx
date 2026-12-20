@@ -4,7 +4,6 @@ import { AdminAnalytics } from "@/components/analytics/admin-analytics"
 import { AdminAppointments } from "@/components/admin/admin-appointments"
 import { AdminReviews } from "@/components/admin/admin-reviews"
 import { AdminTransactions } from "@/components/admin/admin-transactions"
-import { AdminUsers } from "@/components/admin/admin-users"
 import { DepartmentManager } from "@/components/admin/department-manager"
 import { OperatorApprovals } from "@/components/admin/operator-approvals"
 import { ProviderReview } from "@/components/admin/provider-review"
@@ -18,16 +17,15 @@ import {
   LayoutGrid,
   MessageSquareText,
   ShieldCheck,
-  UserCog,
   UsersRound,
 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect } from "react"
 
 type AdminTab =
   | "providers"
   | "departments"
   | "operators"
-  | "users"
   | "appointments"
   | "transactions"
   | "reviews"
@@ -56,12 +54,6 @@ const TABS: Array<{
     label: "Operator accounts",
     hint: "Account-level approvals",
     icon: UsersRound,
-  },
-  {
-    id: "users",
-    label: "User roles",
-    hint: "Manage patient, operator & admin roles",
-    icon: UserCog,
   },
   {
     id: "appointments",
@@ -93,7 +85,6 @@ function parseTab(value: string | null): AdminTab {
   if (
     value === "departments" ||
     value === "operators" ||
-    value === "users" ||
     value === "appointments" ||
     value === "transactions" ||
     value === "reviews" ||
@@ -108,6 +99,12 @@ export function AdminConsole() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tab = parseTab(searchParams.get("tab"))
+
+  useEffect(() => {
+    if (searchParams.get("tab") === "users") {
+      router.replace("/admin/users")
+    }
+  }, [router, searchParams])
 
   const setTab = (nextTab: AdminTab) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -182,7 +179,6 @@ export function AdminConsole() {
         {tab === "providers" ? <ProviderReview /> : null}
         {tab === "departments" ? <DepartmentManager /> : null}
         {tab === "operators" ? <OperatorApprovals /> : null}
-        {tab === "users" ? <AdminUsers /> : null}
         {tab === "appointments" ? <AdminAppointments /> : null}
         {tab === "transactions" ? <AdminTransactions /> : null}
         {tab === "reviews" ? <AdminReviews /> : null}

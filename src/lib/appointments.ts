@@ -10,6 +10,7 @@ import type {
   OperatorAppointmentQuery,
   OperatorSlot,
   OperatorSlotQuery,
+  AppointmentMedicalContext,
   PatientAppointmentQuery,
   SlotInput,
 } from "@/types/appointments";
@@ -54,10 +55,16 @@ export async function fetchDoctorSlots(
 
 // ---- Patient appointments ----
 
-export async function bookAppointment(slotId: string): Promise<Appointment> {
+export async function bookAppointment(
+  slotId: string,
+  symptoms?: string,
+): Promise<Appointment> {
   const data = await apiFetch<{ appointment: Appointment }>("/appointments", {
     method: "POST",
-    body: JSON.stringify({ slotId }),
+    body: JSON.stringify({
+      slotId,
+      ...(symptoms?.trim() ? { symptoms: symptoms.trim() } : {}),
+    }),
   });
   return data.appointment;
 }
@@ -189,6 +196,15 @@ export async function fetchOperatorAppointment(id: string): Promise<Appointment>
     `/operator/appointments/${encodeURIComponent(id)}`,
   );
   return data.appointment;
+}
+
+export async function fetchOperatorAppointmentMedicalContext(
+  id: string,
+): Promise<AppointmentMedicalContext> {
+  const data = await apiFetch<{ context: AppointmentMedicalContext }>(
+    `/operator/appointments/${encodeURIComponent(id)}/medical-context`,
+  );
+  return data.context;
 }
 
 export async function updateOperatorAppointmentStatus(

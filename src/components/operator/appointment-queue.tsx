@@ -41,6 +41,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { ApiClientError } from "@/lib/api"
 import {
+  fetchOperatorAppointmentMedicalContext,
   fetchOperatorAppointment,
   fetchOperatorAppointments,
   updateOperatorAppointmentStatus,
@@ -61,6 +62,7 @@ import type {
   AppointmentStatus,
   AppointmentStatusFilter,
   OperatorAppointmentActionStatus,
+  AppointmentMedicalContext,
 } from "@/types/appointments"
 import type { PaginationMeta } from "@/types/catalog"
 import { cn } from "cn"
@@ -211,6 +213,10 @@ export function AppointmentQueue() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [detailTarget, setDetailTarget] = useState<Appointment | null>(null)
+  const [medicalContext, setMedicalContext] =
+    useState<AppointmentMedicalContext | null>(null)
+  const [medicalContextLoading, setMedicalContextLoading] = useState(false)
+  const [medicalContextError, setMedicalContextError] = useState<string | null>(null)
 
   const requestKey = `${scope}|${status}|${date}|${q}|${page}|${reloadKey}`
   const loading = loadedKey !== requestKey
@@ -273,6 +279,9 @@ export function AppointmentQueue() {
 
   const openDetail = (appointment: Appointment) => {
     setDetailTarget(appointment)
+    setMedicalContext(null)
+    setMedicalContextError(null)
+    setMedicalContextLoading(true)
     fetchOperatorAppointment(appointment.id)
       .then((fresh) => {
         setDetailTarget((current) => (current?.id === fresh.id ? fresh : current))
@@ -283,6 +292,19 @@ export function AppointmentQueue() {
       .catch(() => {
         // Keep the list snapshot if the fresh detail request fails.
       })
+    fetchOperatorAppointmentMedicalContext(appointment.id)
+      .then((context) => {
+        setMedicalContext(context)
+        setMedicalContextError(null)
+      })
+      .catch((err) => {
+        setMedicalContextError(
+          err instanceof ApiClientError
+            ? err.message
+            : "Unable to load patient medical context.",
+        )
+      })
+      .finally(() => setMedicalContextLoading(false))
   }
 
   const [transitionTarget, setTransitionTarget] = useState<{
@@ -674,7 +696,11 @@ export function AppointmentQueue() {
       <Dialog
         open={Boolean(detailTarget)}
         onOpenChange={(open) => {
-          if (!open) setDetailTarget(null)
+          if (!open) {
+            setDetailTarget(null)
+            setMedicalContext(null)
+            setMedicalContextError(null)
+          }
         }}
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -755,6 +781,116 @@ export function AppointmentQueue() {
                       </span>
                     </p>
                   </div>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-border/60 bg-card px-4 py-3">
+                  <h4 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                    Patient medical context
+                  </h4>
+                  {medicalContextLoading ? (
+                    <p className="text-xs text-muted-foreground">Loading patient history...</p>
+                  ) : medicalContextError ? (
+                    <p role="alert" className="text-xs text-destructive">
+                      {medicalContextError}
+                    </p>
+                  ) : medicalContext ? (
+                    <div className="space-y-3">
+                      <div className="rounded-xl border border-primary/15 bg-primary-soft/30 px-3.5 py-3">
+                        <p className="text-[11px] font-bold tracking-wide text-primary-strong uppercase">
+                          Current appointment symptoms
+                        </p>
+                        <p className="mt-1 text-sm whitespace-pre-line text-foreground">
+                          {medicalContext.currentSymptoms ??
+                            "No symptoms or reason for visit were provided."}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-border/60 bg-muted/20 px-3.5 py-3">
+                        <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                          Medical history
+                        </p>
+                        <p className="mt-1 text-sm whitespace-pre-line text-foreground">
+                          {medicalContext.medicalHistory ??
+                            "The patient has not provided a medical history."}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                          Previous symptom logs
+                        </p>
+                        {medicalContext.symptomLogs.length > 0 ? (
+                          <div className="mt-2 space-y-2">
+                            {medicalContext.symptomLogs.map((log) => (
+                              <div
+                                key={log.appointmentId}
+                                className="rounded-xl border border-border/60 px-3.5 py-3"
+                              >
+                                <p className="text-xs font-semibold text-foreground">
+                                  {formatDateOnly(log.date, { weekday: true })} ·{" "}
+                                  {log.appointmentCode}
+                                </p>
+                                <p className="mt-1 text-xs whitespace-pre-line text-muted-foreground">
+                                  {log.symptoms}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            No previous symptom logs exist for this provider relationship.
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                          Previous consultation notes and prescriptions
+                        </p>
+                        {medicalContext.prescriptionHistory.length > 0 ? (
+                          <div className="mt-2 space-y-2">
+                            {medicalContext.prescriptionHistory.map((item) => (
+                              <div
+                                key={item.id}
+                                className="rounded-xl border border-border/60 px-3.5 py-3"
+                              >
+                                <p className="text-xs font-semibold text-foreground">
+                                  {item.appointmentCode} · {formatDateTime(item.issuedAt)}
+                                </p>
+                                {item.diagnosis ? (
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    Diagnosis: {item.diagnosis}
+                                  </p>
+                                ) : null}
+                                {item.consultationNotes ? (
+                                  <p className="mt-1 text-xs whitespace-pre-line text-muted-foreground">
+                                    Notes: {item.consultationNotes}
+                                  </p>
+                                ) : null}
+                                {item.advice ? (
+                                  <p className="mt-1 text-xs whitespace-pre-line text-muted-foreground">
+                                    Advice: {item.advice}
+                                  </p>
+                                ) : null}
+                                {item.medicines.length > 0 ? (
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    Medicines:{" "}
+                                    {item.medicines
+                                      .map((medicine) => medicine.name)
+                                      .join(", ")}
+                                  </p>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            No previous consultation notes or prescriptions are available.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div

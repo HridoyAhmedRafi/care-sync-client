@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { Spinner } from "@/components/shared/loading-state"
 import { AppointmentStatusBadge } from "@/components/shared/status-badge"
 import { ApiClientError } from "@/lib/api"
@@ -277,6 +279,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
   }, [doctor.id, activeDate, availabilityLoading, availabilityLoadedKey, reloadKey, slotsKey])
 
   const [selectedSlot, setSelectedSlot] = useState<PublicSlot | null>(null)
+  const [symptoms, setSymptoms] = useState("")
   const [booking, setBooking] = useState(false)
   const [bookingError, setBookingError] = useState<string | null>(null)
   const [bookedAppointment, setBookedAppointment] = useState<Appointment | null>(null)
@@ -295,6 +298,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
     if (!open && !booking) {
       setSelectedSlot(null)
       setBookingError(null)
+      setSymptoms("")
     }
   }
 
@@ -303,8 +307,9 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
     setBooking(true)
     setBookingError(null)
     try {
-      const appointment = await bookAppointment(selectedSlot.id)
+      const appointment = await bookAppointment(selectedSlot.id, symptoms)
       setSelectedSlot(null)
+      setSymptoms("")
       setBookedAppointment(appointment)
       setReloadKey((value) => value + 1)
       toast.success("Appointment booked", {
@@ -662,6 +667,26 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
                       </span>
                     </div>
                   </div>
+
+                  {isPatient ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="appointment-symptoms">
+                        Symptoms or reason for visit (optional)
+                      </Label>
+                      <Textarea
+                        id="appointment-symptoms"
+                        value={symptoms}
+                        onChange={(event) => setSymptoms(event.target.value)}
+                        maxLength={1000}
+                        rows={4}
+                        placeholder="Briefly describe what you would like the provider to know"
+                        disabled={booking}
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        {symptoms.length}/1000 characters
+                      </p>
+                    </div>
+                  ) : null}
 
                   {bookingError ? (
                     <Alert variant="destructive">

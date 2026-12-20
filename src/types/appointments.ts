@@ -135,6 +135,7 @@ export interface Appointment {
   id: string;
   code: string;
   status: AppointmentStatus;
+  symptoms: string | null;
   provider: AppointmentProviderSummary;
   department: AppointmentDepartment | null;
   clinic: AppointmentClinic | null;
@@ -160,6 +161,39 @@ export interface Appointment {
   canCancel: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AppointmentSymptomLog {
+  appointmentId: string;
+  appointmentCode: string;
+  date: string;
+  symptoms: string;
+}
+
+export interface AppointmentPrescriptionHistory {
+  id: string;
+  appointmentId: string;
+  appointmentCode: string;
+  issuedAt: string;
+  diagnosis: string;
+  consultationNotes: string;
+  advice: string;
+  followUpDate: string | null;
+  medicines: Array<{
+    name: string;
+    dosage: string;
+    frequency: string;
+    duration: string;
+    instructions: string;
+  }>;
+}
+
+export interface AppointmentMedicalContext {
+  patient: AppointmentPatientSummary | null;
+  currentSymptoms: string | null;
+  medicalHistory: string | null;
+  symptomLogs: AppointmentSymptomLog[];
+  prescriptionHistory: AppointmentPrescriptionHistory[];
 }
 
 export interface AppointmentListResponse {
