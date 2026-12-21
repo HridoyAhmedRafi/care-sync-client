@@ -15,7 +15,9 @@ export default function GlobalError({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INITIALIZER_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: THEME_INITIALIZER_SCRIPT }}
+        />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <ThemeProvider>
@@ -34,7 +36,6 @@ export default function GlobalError({
                 <RefreshCw className="size-4" />
                 Try again
               </Button>
-              
             </section>
           </main>
         </ThemeProvider>
