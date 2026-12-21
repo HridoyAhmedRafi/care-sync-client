@@ -15,6 +15,22 @@ This repository contains **only the web client**. Authentication, authorization,
 | 🖥️ Client Repository | [https://github.com/HridoyAhmedRafi/care-sync-client](https://github.com/HridoyAhmedRafi/care-sync-client) |
 | ⚙️ Server Repository | [https://github.com/HridoyAhmedRafi/care-sync-server](https://github.com/HridoyAhmedRafi/care-sync-server) |
 
+## 🔐 Demo Credentials
+
+> The Demo Credentials section contains placeholders only. Replace the placeholders below with the actual demo account credentials before use; no credentials are generated or committed by default.
+
+### Admin
+- Email: `[Add Admin Email]`
+- Password: `[Add Admin Password]`
+
+### Operator
+- Email: `[Add Operator Email]`
+- Password: `[Add Operator Password]`
+
+### Patient
+- Email: `[Add Patient Email]`
+- Password: `[Add Patient Password]`
+
 ## ✨ Features
 
 ### 🔍 Public Discovery & Site
@@ -177,7 +193,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - Patients can register directly through `/register`.
 - Doctor/Clinic registrations create a pending operator account that requires admin approval.
-- No default credentials are bundled. If admin access is needed, create or promote an admin locally with the server's `npm run seed:admin` command and your own environment values.
+- No default credentials are bundled. The [Demo Credentials](#-demo-credentials) section in this README contains placeholders for Admin, Operator, and Patient accounts that you must fill in manually with your own provisioned credentials. If admin access is needed, create or promote an admin locally with the server's `npm run seed:admin` command and your own environment values.
 
 ## 🔑 Environment Variables
 
@@ -256,7 +272,7 @@ care-sync-client/
 - **Trusted origins.** The server's `CLIENT_URL` and Better Auth trusted origins must include the exact client origin (`http://localhost:3000` locally, `https://care-sync-client-tawny.vercel.app` in production).
 - **OAuth callbacks.** Google OAuth is configured on the API. In production the callback goes through the frontend auth proxy at `https://care-sync-client-tawny.vercel.app/api/auth/callback/google`.
 - **Image uploads.** Profile images are uploaded through the authenticated API (up to 5 MiB); the ImgBB credential stays server-side.
-- **Demo content.** Homepage trust metrics and testimonials are explicitly labeled illustrative demo content. No test accounts or demo credentials are included in this repository; demo credentials must be provisioned separately.
+- **Demo content.** Homepage trust metrics and testimonials are explicitly labeled illustrative demo content. The [Demo Credentials](#-demo-credentials) section contains placeholders only; no test accounts or real demo credentials are included in this repository. Actual credentials must be provisioned separately and filled in manually.
 - **No secrets committed.** Keep `.env` / `.env.local` files out of version control and never expose server credentials through `NEXT_PUBLIC_*` variables.
 
 ## 🔗 Related Links
