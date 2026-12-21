@@ -250,9 +250,6 @@ export default function AboutPage() {
                 be published once confirmed.
               </p>
             </div>
-            <Badge variant="warning" className="h-6 shrink-0">
-              Placeholder profiles
-            </Badge>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -302,9 +299,6 @@ export default function AboutPage() {
                 a clearly marked placeholder for confirmed partner information.
               </p>
             </div>
-            <Badge variant="warning" className="h-6 shrink-0">
-              Placeholder listings
-            </Badge>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">

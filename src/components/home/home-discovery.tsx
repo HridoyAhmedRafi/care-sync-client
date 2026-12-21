@@ -53,7 +53,7 @@ function useDiscovery<T>(
 export function HomeDiscovery() {
   const specialists = useDiscovery<PublicProvider[]>(
     [],
-    () => fetchFeaturedSpecialists(3),
+    () => fetchFeaturedSpecialists(6),
     "Unable to load featured specialists."
   )
   const departments = useDiscovery<Department[]>(
@@ -103,7 +103,7 @@ export function HomeDiscovery() {
               />
             ) : specialists.loading ? (
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((item) => (
+                {[1, 2, 3, 4, 5, 6].map((item) => (
                   <DoctorCardSkeleton key={item} />
                 ))}
               </div>

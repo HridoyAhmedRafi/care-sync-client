@@ -1,7 +1,5 @@
 import { ContactForm } from "@/components/contact/contact-form"
 import { PageHeader } from "@/components/shared/page-header"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -26,30 +24,33 @@ import Link from "next/link"
 export const metadata: Metadata = {
   title: "Contact & support",
   description:
-    "Contact CareSync support, view support hotline and emergency helpline placeholders and submit a support ticket.",
+    "Contact CareSync support, view support hotline details and emergency guidance, and submit a support ticket.",
 }
+
+const EXAMPLE_PHONE = "+880 1XXX-XXXXXX (Example number)"
+const EXAMPLE_HOURS = "Sat–Thu, 9:00 AM–6:00 PM (Example hours)"
 
 const supportHotlines = [
   {
     icon: LifeBuoy,
     title: "General support hotline",
     description: "Account, profile and general CareSync questions.",
-    number: "Placeholder — hotline number to be confirmed",
-    hours: "Placeholder — support hours to be confirmed",
+    number: EXAMPLE_PHONE,
+    hours: EXAMPLE_HOURS,
   },
   {
     icon: CalendarDays,
     title: "Appointments & payments hotline",
     description: "Booking, rescheduling, refunds and payment questions.",
-    number: "Placeholder — hotline number to be confirmed",
-    hours: "Placeholder — support hours to be confirmed",
+    number: EXAMPLE_PHONE,
+    hours: EXAMPLE_HOURS,
   },
   {
     icon: Stethoscope,
     title: "Doctor & clinic onboarding hotline",
     description: "Provider verification and operator workspace support.",
-    number: "Placeholder — hotline number to be confirmed",
-    hours: "Placeholder — support hours to be confirmed",
+    number: EXAMPLE_PHONE,
+    hours: EXAMPLE_HOURS,
   },
 ]
 
@@ -66,7 +67,7 @@ export default function ContactPage() {
           <PageHeader
             eyebrow="Contact & support"
             title="Talk to the CareSync team"
-            description="Send a message that creates a trackable support ticket, or review support hotline and emergency helpline details."
+            description="Send a message that creates a trackable support ticket, or review support hotline details and emergency guidance."
             icon={MessageSquareText}
             actions={
               <Button
@@ -83,16 +84,6 @@ export default function ContactPage() {
       </section>
 
       <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <Alert variant="warning" className="rounded-2xl">
-          <LifeBuoy />
-          <AlertTitle>Placeholder contact details</AlertTitle>
-          <AlertDescription className="mt-1">
-            CareSync hotline numbers and emergency helpline details are not yet
-            published. Everything marked as a placeholder below is intentionally
-            not a live contact channel until confirmed details are added.
-          </AlertDescription>
-        </Alert>
-
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
           <Card id="contact-form" className="scroll-mt-24 rounded-3xl">
             <CardHeader>
@@ -115,31 +106,21 @@ export default function ContactPage() {
           </Card>
 
           <div className="space-y-5">
-            <Alert variant="destructive" className="rounded-3xl p-6">
-              <Siren className="size-5" />
-              <AlertTitle className="text-base">
-                Emergency helpline details (placeholder)
-              </AlertTitle>
-              <AlertDescription className="mt-2 space-y-2.5">
-                <p>
-                  Emergency helpline number:{" "}
-                  <strong className="font-semibold">
-                    Placeholder — not yet published
-                  </strong>
-                </p>
-                <p>
-                  Emergency SMS / text line:{" "}
-                  <strong className="font-semibold">
-                    Placeholder — channel to be confirmed
-                  </strong>
-                </p>
-                <p>
+            <Card className="rounded-3xl">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Siren className="size-4.5 text-primary" />
+                  Emergency guidance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm leading-relaxed text-muted-foreground">
                   For a life-threatening emergency, call your local emergency
                   services number or go to the nearest emergency department
                   immediately. Do not wait for a reply through this website.
                 </p>
-              </AlertDescription>
-            </Alert>
+              </CardContent>
+            </Card>
 
             <Card className="rounded-3xl">
               <CardHeader>
@@ -148,7 +129,8 @@ export default function ContactPage() {
                   Support hotlines
                 </CardTitle>
                 <CardDescription>
-                  All hotline details below are clearly marked placeholders.
+                  The phone numbers and hours below are examples only and are
+                  not active support channels.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -164,12 +146,9 @@ export default function ContactPage() {
                           <Icon className="size-4.5" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-bold text-foreground">
-                              {hotline.title}
-                            </p>
-                            <Badge variant="warning">Placeholder</Badge>
-                          </div>
+                          <p className="text-sm font-bold text-foreground">
+                            {hotline.title}
+                          </p>
                           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                             {hotline.description}
                           </p>
