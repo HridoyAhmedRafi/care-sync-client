@@ -34,6 +34,7 @@ export default function GlobalError({
                 <RefreshCw className="size-4" />
                 Try again
               </Button>
+              
             </section>
           </main>
         </ThemeProvider>
