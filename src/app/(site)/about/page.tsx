@@ -262,7 +262,6 @@ export default function AboutPage() {
                       <span className="inline-flex size-10 items-center justify-center rounded-xl border border-primary/15 bg-gradient-to-br from-primary-soft to-accent text-primary-strong">
                         <Icon className="size-5" />
                       </span>
-                      <Badge variant="secondary">Placeholder</Badge>
                     </div>
                     <CardTitle className="mt-2 text-base">
                       {member.role}
@@ -309,7 +308,6 @@ export default function AboutPage() {
                     <span className="inline-flex size-10 items-center justify-center rounded-xl border border-primary/15 bg-gradient-to-br from-primary-soft to-accent text-primary-strong">
                       <Building2 className="size-5" />
                     </span>
-                    <Badge variant="secondary">Placeholder</Badge>
                   </div>
                   <CardTitle className="mt-2 text-base">
                     {center.name}
