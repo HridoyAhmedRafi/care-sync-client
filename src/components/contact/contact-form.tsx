@@ -13,6 +13,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  Loader2,
   Mail,
   MessageSquareText,
   Send,
@@ -123,7 +124,12 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      aria-busy={submitting}
+      className="space-y-5"
+    >
       {ticket ? (
         <Alert variant="success" className="rounded-2xl">
           <CheckCircle2 />
@@ -234,7 +240,11 @@ export function ContactForm() {
           Please don&apos;t use this form for medical emergencies.
         </p>
         <Button type="submit" disabled={submitting} className="sm:min-w-52">
-          <Send />
+          {submitting ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <Send />
+          )}
           {submitting ? "Submitting ticket..." : "Submit support ticket"}
         </Button>
       </div>

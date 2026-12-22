@@ -1,4 +1,5 @@
 import { ContactForm } from "@/components/contact/contact-form"
+import { ContactMap } from "@/components/contact/contact-map"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,6 +14,7 @@ import {
   CalendarDays,
   Clock3,
   LifeBuoy,
+  MapPinned,
   MessageSquareText,
   PhoneCall,
   Siren,
@@ -106,18 +108,25 @@ export default function ContactPage() {
           </Card>
 
           <div className="space-y-5">
-            <Card className="rounded-3xl">
+            <Card className="rounded-3xl border-destructive/25">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Siren className="size-4.5 text-primary" />
-                  Emergency guidance
+                  <Siren className="size-4.5 text-destructive" />
+                  Emergency helpline information
                 </CardTitle>
+                <CardDescription>
+                  CareSync is not an emergency medical dispatch service.
+                </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-2.5">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   For a life-threatening emergency, call your local emergency
                   services number or go to the nearest emergency department
                   immediately. Do not wait for a reply through this website.
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  The support hotlines and ticket queue on this page are for
+                  non-urgent account, booking and platform questions only.
                 </p>
               </CardContent>
             </Card>
@@ -180,6 +189,28 @@ export default function ContactPage() {
             </Card>
           </div>
         </div>
+
+        <Card id="location" className="scroll-mt-24 rounded-3xl">
+          <CardHeader>
+            <div className="flex items-start gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-gradient-to-br from-primary-soft to-accent text-primary-strong">
+                <MapPinned className="size-5" />
+              </span>
+              <div>
+                <CardTitle className="text-xl">Service area &amp; location</CardTitle>
+                <CardDescription>
+                  Explore our general service area in Dhaka, Bangladesh. An
+                  exact public office address has not been published, so this
+                  interactive map is a regional reference rather than a street
+                  address.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ContactMap />
+          </CardContent>
+        </Card>
 
         <div className="flex flex-col gap-3 rounded-3xl border border-primary/15 bg-gradient-to-br from-primary-soft/70 via-card to-card p-6 shadow-soft sm:flex-row sm:items-center sm:justify-between">
           <div>
