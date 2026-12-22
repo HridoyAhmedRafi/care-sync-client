@@ -280,6 +280,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
 
   const [selectedSlot, setSelectedSlot] = useState<PublicSlot | null>(null)
   const [symptoms, setSymptoms] = useState("")
+  const [symptomsError, setSymptomsError] = useState<string | null>(null)
   const [booking, setBooking] = useState(false)
   const [bookingError, setBookingError] = useState<string | null>(null)
   const [bookedAppointment, setBookedAppointment] = useState<Appointment | null>(null)
@@ -291,6 +292,7 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
 
   const handleSelectSlot = (slot: PublicSlot) => {
     setBookingError(null)
+    setSymptomsError(null)
     setSelectedSlot(slot)
   }
 
@@ -298,16 +300,24 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
     if (!open && !booking) {
       setSelectedSlot(null)
       setBookingError(null)
+      setSymptomsError(null)
       setSymptoms("")
     }
   }
 
   const handleConfirmBooking = async () => {
     if (!selectedSlot) return
+    const trimmedSymptoms = symptoms.trim()
+    if (!trimmedSymptoms) {
+      setSymptomsError("Please describe your symptoms or reason for visit.")
+      setBookingError(null)
+      return
+    }
     setBooking(true)
     setBookingError(null)
+    setSymptomsError(null)
     try {
-      const appointment = await bookAppointment(selectedSlot.id, symptoms)
+      const appointment = await bookAppointment(selectedSlot.id, trimmedSymptoms)
       setSelectedSlot(null)
       setSymptoms("")
       setBookedAppointment(appointment)
@@ -671,18 +681,43 @@ export function DoctorBooking({ doctor }: { doctor: PublicProvider }) {
                   {isPatient ? (
                     <div className="space-y-2">
                       <Label htmlFor="appointment-symptoms">
-                        Symptoms or reason for visit (optional)
+                        Symptoms or reason for visit (required)
                       </Label>
                       <Textarea
                         id="appointment-symptoms"
                         value={symptoms}
-                        onChange={(event) => setSymptoms(event.target.value)}
+                        onChange={(event) => {
+                          const value = event.target.value
+                          setSymptoms(value)
+                          if (symptomsError && value.trim()) setSymptomsError(null)
+                        }}
                         maxLength={1000}
                         rows={4}
                         placeholder="Briefly describe what you would like the provider to know"
                         disabled={booking}
+                        required
+                        aria-required="true"
+                        aria-invalid={symptomsError ? true : undefined}
+                        aria-describedby={
+                          symptomsError
+                            ? "appointment-symptoms-error appointment-symptoms-count"
+                            : "appointment-symptoms-count"
+                        }
                       />
-                      <p className="text-[11px] text-muted-foreground">
+                      {symptomsError ? (
+                        <p
+                          id="appointment-symptoms-error"
+                          role="alert"
+                          className="flex items-center gap-1.5 text-xs font-medium text-destructive"
+                        >
+                          <AlertCircle className="size-3.5 shrink-0" />
+                          {symptomsError}
+                        </p>
+                      ) : null}
+                      <p
+                        id="appointment-symptoms-count"
+                        className="text-[11px] text-muted-foreground"
+                      >
                         {symptoms.length}/1000 characters
                       </p>
                     </div>

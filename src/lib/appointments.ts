@@ -57,13 +57,13 @@ export async function fetchDoctorSlots(
 
 export async function bookAppointment(
   slotId: string,
-  symptoms?: string,
+  symptoms: string,
 ): Promise<Appointment> {
   const data = await apiFetch<{ appointment: Appointment }>("/appointments", {
     method: "POST",
     body: JSON.stringify({
       slotId,
-      ...(symptoms?.trim() ? { symptoms: symptoms.trim() } : {}),
+      symptoms: symptoms.trim(),
     }),
   });
   return data.appointment;
